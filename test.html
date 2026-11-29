@@ -6468,6 +6468,7 @@ clearGpxButton.addEventListener("click", function () {
     }
 
     gpsWatchId = null;
+    tc.resetGps();
     gpsHasCentered = false;
 
     if (gpsMarker) {
@@ -6524,6 +6525,8 @@ clearGpxButton.addEventListener("click", function () {
     }
 
     gpsHasCentered = false;
+    latestGpsPosition=null;
+    tc.resetGps();
 
     gpsButton.setAttribute("aria-pressed", "true");
     gpsButton.textContent = "GPS…";
@@ -6578,6 +6581,9 @@ clearGpxButton.addEventListener("click", function () {
           ' (±' + Math.round(accuracy) + ' m) GPS</span>';
 
         gpsButton.textContent = "GPS ON";
+        tc.gpsLabel();
+        tc.report(position);
+        tc.wakeUpdate();
         updateGpsSitus(lat, lng, false);
 
         if (!gpsHasCentered) {
@@ -6607,10 +6613,9 @@ clearGpxButton.addEventListener("click", function () {
     const layers=[L.layerGroup(),L.layerGroup(),L.layerGroup()];
     const names=['Shared Points','Shared Lines','Personnel Positions'];
     let client, group=null, channel=null, timer=null, busy=false, generation=0, refreshing=false, pending=false;
-    const root=document.createElement('div'); root.id='tcControl'; root.style.cssText='position:absolute;left:9px;bottom:138px;z-index:2150;background:#171717;color:white;padding:6px;border:1px solid #ff861c;border-radius:5px;width:max-content;max-width:min(260px,calc(100vw - 100px));max-height:calc(100dvh - 205px);overflow:auto;box-sizing:border-box;font:13px Arial';
-    root.innerHTML='<button type="button" id="tcToggle">CONNECT</button><div id="tcPanel" hidden><form id="tcForm"><label>Unit ID<input id="tcUnit" maxlength="32" required autocomplete="username" style="width:100%;box-sizing:border-box"></label><label>Group password<input id="tcPass" type="password" required autocomplete="current-password" style="width:100%;box-sizing:border-box"></label><button>CONNECT</button></form><div id="tcActions" hidden><button id="tcSend">SEND POSITION</button> <button id="tcLeave">DISCONNECT</button></div><div id="tcStatus" role="status" style="overflow-wrap:anywhere"></div></div>';
-    root.querySelectorAll('button').forEach(b=>b.style.cssText='background:#171717;color:#fff;border:1px solid #ff861c;padding:7px;font-weight:bold;cursor:pointer');
-    L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);document.body.appendChild(root);
+    const root=document.createElement('div'); root.id='tcControl'; root.style.cssText='margin:8px 0;color:white;font:12px Arial;overflow-wrap:anywhere';
+    root.innerHTML='<div class="tools-heading">TOPOTAC CONNECT</div><button type="button" id="tcToggle">CONNECT</button><div id="tcPanel" hidden><form id="tcForm"><label>Unit ID<input id="tcUnit" maxlength="32" required autocomplete="username" style="width:100%;box-sizing:border-box"></label><label>Group password<input id="tcPass" type="password" required autocomplete="current-password" style="width:100%;box-sizing:border-box"></label><button>CONNECT</button></form><div id="tcActions" hidden><label><input type="checkbox" id="tcWake"> Keep screen awake during GPS</label><button id="tcLeave">DISCONNECT</button></div><div id="tcStatus" role="status"></div><div id="tcGpsStatus" role="status"></div></div>';
+    L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);document.getElementById('toolsDrawer').prepend(root);
     const el=id=>root.querySelector('#'+id), status=s=>el('tcStatus').textContent=s;
     el('tcToggle').onclick=()=>el('tcPanel').hidden=!el('tcPanel').hidden;
     async function init(){if(client)return client;const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');client=createClient('https://sgcjaewvatqlhmpkrxru.supabase.co','sb_publishable_aRYGsYiEBl6Nfr17ItiJJw_qlTirCCN');return client;}
@@ -6621,13 +6626,22 @@ clearGpxButton.addEventListener("click", function () {
     async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;try{const [ps,ls,us]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id),client.from('shared_lines').select('*').eq('group_id',g.group_id),client.rpc('topotac_get_positions',{p_group_id:g.group_id})]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;layers.forEach(l=>l.clearLayers());for(const p of points){const d=popup(p.name||'Shared point','Shared point');button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,80)});});button(d,'DELETE',async()=>{if(confirm('Delete for everyone?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true});m.bindPopup(d).addTo(layers[0]);m.on('dragend',async()=>{try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
     for(const l of lines){const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup(l.name||'Shared line','Shared line');button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,80)});});button(d,'DELETE',async()=>{if(confirm('Delete for everyone?'))await change('shared_lines',l.id,null);});L.polyline(coords.map(c=>[c[1],c[0]]),{color:lineColors[l.properties?.colorName]||'#ff861c',weight:5,dashArray:'8 4'}).bindPopup(d).addTo(layers[1]);}
     for(const u of units){const age=Math.max(0,Math.floor((Date.now()-Date.parse(u.reported_at))/60000));const m=L.circleMarker([u.latitude,u.longitude],{radius:8,color:'#fff',weight:2,fillColor:age<5?'#1877f2':age<15?'#e9b400':age<60?'#d62828':'#555',fillOpacity:1});const label=document.createElement('span');label.textContent=u.unit_id;m.bindTooltip(label,{permanent:true,direction:'right'}).bindPopup(popup(u.unit_id,'Last report: '+new Date(u.reported_at).toLocaleString()+' · '+age+' min ago · accuracy '+(u.accuracy_m==null?'unknown':Math.round(u.accuracy_m*3.28084)+' ft'))).addTo(layers[2]);}status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{refreshing=false;if(pending){pending=false;refresh();}}}
-    async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);group=r;generation++;el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;el('tcToggle').textContent='CONNECT: '+r.unit_id;layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
+    async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;el('tcToggle').textContent='CONNECT: '+r.unit_id;layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     el('tcForm').onsubmit=e=>{e.preventDefault();connect();};
-    el('tcLeave').onclick=async()=>{generation++;group=null;clearInterval(timer);if(channel)client.removeChannel(channel);layers.forEach(l=>{map.removeLayer(l);layerControl.removeLayer(l);l.clearLayers();});map.closePopup();el('tcForm').hidden=false;el('tcActions').hidden=true;el('tcToggle').textContent='CONNECT';status('Disconnected locally. Device session retained for reconnecting.');};
-    el('tcSend').onclick=()=>{const g=group;if(!g)return;const b=el('tcSend');b.disabled=true;status('Getting GPS fix…');if(!navigator.geolocation){status('GPS unavailable');b.disabled=false;return;}navigator.geolocation.getCurrentPosition(async p=>{try{if(group!==g)return;check(await client.rpc('topotac_send_position',{p_group_id:g.group_id,p_latitude:p.coords.latitude,p_longitude:p.coords.longitude,p_accuracy_m:p.coords.accuracy}));await refresh();status('Position sent at '+new Date().toLocaleTimeString());}catch(e){status('Position not confirmed: '+e.message);}finally{b.disabled=false;}},e=>{status('GPS failed: '+e.message);b.disabled=false;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});};
+    el('tcLeave').onclick=async()=>{generation++;group=null;resetGps();if(gpsWatchId!==null){gpsButton.textContent="GPS ON";gpsButton.title="Stop GPS tracking";}clearInterval(timer);if(channel)client.removeChannel(channel);layers.forEach(l=>{map.removeLayer(l);layerControl.removeLayer(l);l.clearLayers();});map.closePopup();el('tcForm').hidden=false;el('tcActions').hidden=true;el('tcToggle').textContent='CONNECT';status('Disconnected locally. Device session retained for reconnecting.');};
+    let lastAttempt=0, lastFix=0, sending=false, wake=null, wakePending=false, gpsEpoch=0;
+    const gpsStatus=s=>el('tcGpsStatus').textContent=s;
+    function gpsLabel(){if(group&&gpsWatchId!==null){gpsButton.textContent='GPS · SHARING';gpsButton.title='Stop GPS and shared reporting';}}
+    async function wakeUpdate(){if(!group||gpsWatchId===null||!el('tcWake').checked||document.hidden){if(wake){const w=wake;wake=null;await w.release().catch(()=>{});}return;}if(wake||wakePending)return;if(!navigator.wakeLock){gpsStatus('Screen wake lock unavailable');return;}wakePending=true;try{const w=await navigator.wakeLock.request('screen');if(!group||gpsWatchId===null||!el('tcWake').checked||document.hidden){await w.release();return;}wake=w;w.addEventListener('release',()=>{if(wake===w)wake=null;});}catch(e){gpsStatus('Screen wake lock unavailable: '+e.message);}finally{wakePending=false;}}
+    function resetGps(){gpsEpoch++;lastAttempt=0;lastFix=0;gpsStatus('');wakeUpdate();}
+    async function report(p){if(!group||gpsWatchId===null||document.hidden||!p||sending)return;gpsLabel();const now=Date.now();if(!Number.isFinite(p.timestamp)||now-p.timestamp>15000||p.timestamp<=lastFix||now-lastAttempt<30000)return;const g=group, epoch=gpsEpoch;lastAttempt=now;sending=true;gpsStatus('Sending position…');try{check(await client.rpc('topotac_send_position',{p_group_id:g.group_id,p_latitude:p.coords.latitude,p_longitude:p.coords.longitude,p_accuracy_m:p.coords.accuracy}));if(group===g&&epoch===gpsEpoch){lastFix=p.timestamp;gpsStatus('Position confirmed '+new Date().toLocaleTimeString());refresh();}}catch(e){if(group===g&&epoch===gpsEpoch)gpsStatus('Position not confirmed: '+e.message);}finally{sending=false;}}
+    el('tcWake').onchange=wakeUpdate;
+    document.addEventListener('visibilitychange',()=>{wakeUpdate();if(!document.hidden&&group){refresh();report(latestGpsPosition);}});
+    window.addEventListener('online',()=>{if(group){refresh();report(latestGpsPosition);}});
+    setInterval(()=>report(latestGpsPosition),1000);
     async function share(kind,item){if(!group){alert('Connect first');return;}if(!confirm('Share a copy with everyone in this group?'))return;try{const row=kind==='point'?{name:item.name,latitude:item.lat,longitude:item.lng}:{name:item.name,geometry:{type:'LineString',coordinates:item.vertices.map(v=>[v.lng,v.lat])},properties:{colorName:item.colorName}};check(await client.from(kind==='point'?'shared_points':'shared_lines').insert({...row,group_id:group.group_id}));await refresh();status('Shared copy saved');}catch(e){alert('Share not confirmed: '+e.message);}}
     map.on('popupopen',e=>{if(!group)return;const d=e.popup.getElement();const p=d?.querySelector('[data-point-id]');if(p){const item=markedPoints.find(x=>String(x.id)===p.dataset.pointId);if(item&&!d.querySelector('.tc-share')){const b=document.createElement('button');b.className='tc-share';b.textContent='SHARE COPY';b.onclick=()=>share('point',item);p.parentElement.append(b);}}});
-    return {share,connected:()=>!!group};
+    return {share,connected:()=>!!group,report,resetGps,gpsLabel,wakeUpdate};
   })();
 
   setTimeout(function () {
