@@ -1999,6 +1999,8 @@ html, body {
 }
 
 /* Team symbols: independent of tactical line color. */
+.tc-item-popup { min-width: 150px; overflow-wrap: anywhere; }
+.tc-item-popup .tc-item-name { white-space: normal; overflow-wrap: anywhere; }
 .tc-team-point { background:transparent; border:0; }
 .tc-team-point-symbol { width:36px;height:36px;box-sizing:border-box;border:2px solid #171717;border-radius:50%;background:#ff861c;box-shadow:inset 0 0 0 4px white,0 1px 5px #0009;display:flex;align-items:center;justify-content:center;color:#171717;font:bold 13px Arial; }
 
@@ -2119,7 +2121,7 @@ html, body {
 <div id="lineSaveDialog" hidden role="dialog" aria-modal="true" aria-labelledby="lineSaveTitle" style="position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
   <form id="lineSaveForm" style="background:#fff;color:#171717;border-radius:10px;padding:18px;width:min(340px,100%);box-sizing:border-box;box-shadow:0 8px 32px #0005;display:grid;gap:10px">
     <strong id="lineSaveTitle">Save line</strong>
-    <label for="lineNameInput">Line name</label><input id="lineNameInput" maxlength="80" required style="padding:9px;font-size:16px;width:100%;box-sizing:border-box" />
+    <label for="lineNameInput">Line name</label><input id="lineNameInput" maxlength="100" required style="padding:9px;font-size:16px;width:100%;box-sizing:border-box" />
     <label for="lineColorSelect">Line color</label><select id="lineColorSelect" style="padding:9px;font-size:16px;width:100%"><option>Orange</option><option>Red</option><option>Blue</option><option>Black</option></select>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button id="lineSaveCancel" type="button" style="padding:9px 14px">CANCEL</button><button type="submit" style="padding:9px 14px">SAVE LINE</button></div>
   </form>
@@ -2141,7 +2143,7 @@ html, body {
   <label for="pointLng">Longitude (W negative)</label>
   <input id="pointLng" type="text" placeholder="123° 08.400' W">
   <label for="pointName">Name (optional)</label>
-  <input id="pointName" type="text" maxlength="80" placeholder="Water source">
+  <input id="pointName" type="text" maxlength="100" placeholder="Water source">
   <div id="pointEntryError" role="status"></div>
   <button id="placeEnteredPoint" type="button">PLACE POINT</button>
   <button id="closePointEntry" type="button">CANCEL</button>
@@ -5107,7 +5109,7 @@ clearGpxButton.addEventListener("click", function () {
   }
   function addMarkedPoint(lat,lng,name="") {
     if (!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180) return;
-    const p={id:nextPointId++,lat,lng,name};
+    const p={id:nextPointId++,lat,lng,name:String(name).slice(0,100)};
     markedPoints.push(p);
     const marker=renderMarkedPoint(p);
     if (!map.hasLayer(markedPointsLayer)) markedPointsLayer.addTo(map);
@@ -5128,7 +5130,7 @@ clearGpxButton.addEventListener("click", function () {
           id: p.id,
           lat: p.lat,
           lng: p.lng,
-          name: String(p.name || "").slice(0, 80)
+          name: String(p.name || "").slice(0,100)
         }));
       nextPointId=markedPoints.length ? Math.max(Number.isSafeInteger(stored.nextId)?stored.nextId:1,1,...markedPoints.map(p=>p.id+1)) : 1;
       markedPoints.forEach(renderMarkedPoint);
@@ -5254,7 +5256,7 @@ clearGpxButton.addEventListener("click", function () {
           const name=prompt("Point name:",p.name||"");
           blockDialogClickThrough();
           if (name===null) return;
-          p.name=name.trim().slice(0,80);
+          p.name=name.trim().slice(0,100);
           pointMarkers.get(id).setPopupContent(pointPopup(p));saveMarkedPoints();
         } else if (action==="delete") {
           const confirmed=confirm("Delete point "+id+"?");
@@ -5537,7 +5539,7 @@ clearGpxButton.addEventListener("click", function () {
         )
         .map(l => ({
           id: l.id,
-          name: String(l.name || "Line").slice(0, 80),
+          name: String(l.name || "Line").slice(0,100),
           colorName: lineColors[l.colorName] ? l.colorName : "Orange",
           color: lineColors[l.colorName] || lineColors.Orange,
           vertices: l.vertices.map(v => ({lat: v.lat, lng: v.lng}))
@@ -5601,7 +5603,7 @@ clearGpxButton.addEventListener("click", function () {
   lineSaveForm.addEventListener("submit",e=>{
     e.preventDefault();
     if(draftVertices.length<2){closeLineSaveDialog();return;}
-    const name=lineNameInput.value.trim().slice(0,80)||"Line "+nextDrawnLineId;
+    const name=lineNameInput.value.trim().slice(0,100)||"Line "+nextDrawnLineId;
     const colorName=lineColors[lineColorSelect.value]?lineColorSelect.value:"Orange";
     const line={id:nextDrawnLineId++,name,colorName,color:lineColors[colorName],vertices:draftVertices.map(v=>({lat:v.lat,lng:v.lng}))};
     drawnLines.push(line);renderDrawnLine(line);saveDrawnLines();closeLineSaveDialog();cancelLineDrawing();
@@ -6629,7 +6631,7 @@ clearGpxButton.addEventListener("click", function () {
     el('tcToggle').style.setProperty('white-space','normal','important');
     async function init(){if(client)return client;const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');client=createClient('https://sgcjaewvatqlhmpkrxru.supabase.co','sb_publishable_aRYGsYiEBl6Nfr17ItiJJw_qlTirCCN');return client;}
     function check(r){if(r.error)throw r.error;return r.data;}
-    function popup(title,detail){const d=document.createElement('div');const b=document.createElement('strong');b.textContent=title;d.append(b,document.createElement('br'),document.createTextNode(detail));return d;}
+    function popup(title,detail){const d=document.createElement('div');d.className='tc-item-popup';const b=document.createElement('strong');b.textContent=title;const name=document.createElement('div');name.className='tc-item-name';name.textContent=detail;const actions=document.createElement('div');actions.className='drawn-line-popup-actions';d.append(b,name,actions);return d;}
     function personnelColor(reportedAt){const age=Math.max(0,Math.floor((Date.now()-Date.parse(reportedAt))/60000));return age<5?'#1877f2':age<15?'#e9b400':age<60?'#d62828':'#555';}
     function personnelDDM(value){const n=Number(value);if(!Number.isFinite(n))return 'N/A';const total=Math.round(Math.abs(n)*60000);return (n<0?'-':'')+Math.floor(total/60000)+' '+((total%60000)/1000).toFixed(3).padStart(6,'0');}
     function personnelPopup(u){
@@ -6639,10 +6641,10 @@ clearGpxButton.addEventListener("click", function () {
       const fields=[['Age',seconds<60?seconds+' seconds':Math.floor(seconds/60)+' min '+seconds%60+' sec'],['Last report',new Date(u.reported_at).toLocaleTimeString()],['Lat',personnelDDM(u.latitude)],['Lon',personnelDDM(u.longitude)],['Elevation',Number.isFinite(u.elevation_m)?Math.round(u.elevation_m*3.28084).toLocaleString()+' ft':'N/A']];
       for(const [key,value] of fields){const row=document.createElement('div'),b=document.createElement('strong');b.textContent=key+': ';row.append(b,document.createTextNode(value));d.append(row);}return d;
     }
-    function button(d,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{try{await fn();}catch(e){status(e.message);alert(e.message);}};d.append(document.createElement('br'),b);}
+    function button(d,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{try{await fn();}catch(e){status(e.message);alert(e.message);}};b.className='drawn-line-popup-button';d.querySelector('.drawn-line-popup-actions').append(b);}
     async function change(table,id,values){const g=group;if(!g)throw Error('Not connected');let q=values?client.from(table).update(values):client.from(table).delete();const rows=check(await q.eq('id',id).eq('group_id',g.group_id).select('id'));if(!rows.length)throw Error('No record changed');await refresh();}
-    async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;try{const [ps,ls,us]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id),client.from('shared_lines').select('*').eq('group_id',g.group_id),client.rpc('topotac_get_positions_v2',{p_group_id:g.group_id})]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;layers.forEach(l=>l.clearLayers());for(const p of points){const d=popup('TEAM POINT',p.name||'Unnamed point');button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,80)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true,icon:L.divIcon({className:'tc-team-point',html:'<div class="tc-team-point-symbol">T</div>',iconSize:[36,36],iconAnchor:[18,18]})});m.bindPopup(d).addTo(layers[0]);m.on('dragend',async()=>{try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
-    for(const l of lines){const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup('TEAM LINE',l.name||'Unnamed line');button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,80)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_lines',l.id,null);});const path=coords.map(c=>[c[1],c[0]]);const teamColor=lineColors[l.properties?.colorName]||'#ff861c';L.polyline(path,{color:'#171717',weight:9,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:'#fff',weight:7,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt'}).bindPopup(d).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:22,opacity:0.001}).bindPopup(d).addTo(layers[1]);}
+    async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;try{const [ps,ls,us]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id),client.from('shared_lines').select('*').eq('group_id',g.group_id),client.rpc('topotac_get_positions_v2',{p_group_id:g.group_id})]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;layers.forEach(l=>l.clearLayers());for(const p of points){const d=popup('TEAM POINT',p.name||'Unnamed point');button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true,icon:L.divIcon({className:'tc-team-point',html:'<div class="tc-team-point-symbol">T</div>',iconSize:[36,36],iconAnchor:[18,18]})});m.bindPopup(d).addTo(layers[0]);m.on('dragend',async()=>{try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
+    for(const l of lines){const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup('TEAM LINE',l.name||'Unnamed line');button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_lines',l.id,null);});const path=coords.map(c=>[c[1],c[0]]);const teamColor=lineColors[l.properties?.colorName]||'#ff861c';L.polyline(path,{color:'#171717',weight:9,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:'#fff',weight:7,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt'}).bindPopup(d).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:22,opacity:0.001}).bindPopup(d).addTo(layers[1]);}
     for(const u of units){const m=L.circleMarker([u.latitude,u.longitude],{radius:8,color:'#fff',weight:2,fillColor:personnelColor(u.reported_at),fillOpacity:1});const label=document.createElement('span');label.textContent=u.unit_id;m.bindTooltip(label,{permanent:true,direction:'right',className:'tc-personnel-id'}).bindPopup(personnelPopup(u),{minWidth:145,maxWidth:210}).addTo(layers[2]);}status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{refreshing=false;if(pending){pending=false;refresh();}}}
     async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;el('tcToggle').textContent='CONNECTED:'+r.unit_id;layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     el('tcForm').onsubmit=e=>{e.preventDefault();connect();};
