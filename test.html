@@ -6607,11 +6607,10 @@ clearGpxButton.addEventListener("click", function () {
     const layers=[L.layerGroup(),L.layerGroup(),L.layerGroup()];
     const names=['Shared Points','Shared Lines','Personnel Positions'];
     let client, group=null, channel=null, timer=null, busy=false, generation=0, refreshing=false, pending=false;
-    const control=L.control({position:'topleft'});
-    const root=document.createElement('div'); root.style.cssText='background:#171717;color:white;padding:6px;border:1px solid #ff861c;border-radius:5px;max-width:260px;font:13px Arial';
+    const root=document.createElement('div'); root.id='tcControl'; root.style.cssText='position:absolute;left:9px;bottom:138px;z-index:2150;background:#171717;color:white;padding:6px;border:1px solid #ff861c;border-radius:5px;width:max-content;max-width:min(260px,calc(100vw - 100px));max-height:calc(100dvh - 205px);overflow:auto;box-sizing:border-box;font:13px Arial';
     root.innerHTML='<button type="button" id="tcToggle">CONNECT</button><div id="tcPanel" hidden><form id="tcForm"><label>Unit ID<input id="tcUnit" maxlength="32" required autocomplete="username" style="width:100%;box-sizing:border-box"></label><label>Group password<input id="tcPass" type="password" required autocomplete="current-password" style="width:100%;box-sizing:border-box"></label><button>CONNECT</button></form><div id="tcActions" hidden><button id="tcSend">SEND POSITION</button> <button id="tcLeave">DISCONNECT</button></div><div id="tcStatus" role="status" style="overflow-wrap:anywhere"></div></div>';
     root.querySelectorAll('button').forEach(b=>b.style.cssText='background:#171717;color:#fff;border:1px solid #ff861c;padding:7px;font-weight:bold;cursor:pointer');
-    control.onAdd=()=>{L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root;};control.addTo(map);
+    L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);document.body.appendChild(root);
     const el=id=>root.querySelector('#'+id), status=s=>el('tcStatus').textContent=s;
     el('tcToggle').onclick=()=>el('tcPanel').hidden=!el('tcPanel').hidden;
     async function init(){if(client)return client;const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');client=createClient('https://sgcjaewvatqlhmpkrxru.supabase.co','sb_publishable_aRYGsYiEBl6Nfr17ItiJJw_qlTirCCN');return client;}
