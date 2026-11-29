@@ -2002,8 +2002,9 @@ html, body {
 .tc-team-point { background:transparent; border:0; }
 .tc-team-point-symbol { width:36px;height:36px;box-sizing:border-box;border:2px solid #171717;border-radius:50%;background:#ff861c;box-shadow:inset 0 0 0 4px white,0 1px 5px #0009;display:flex;align-items:center;justify-content:center;color:#171717;font:bold 13px Arial; }
 
-.leaflet-tooltip.tc-personnel-id { background:#000; color:#ff861c; border:1px solid #ff861c; font-weight:bold; opacity:1; }
-.leaflet-tooltip-right.tc-personnel-id::before { border-right-color:#ff861c; }
+.leaflet-tooltip.tc-personnel-id { background:#fff; color:#000; border:1px solid #ccc; font-weight:bold; opacity:1; padding:1px 5px; line-height:1.2; }
+.leaflet-tooltip-right.tc-personnel-id::before { border-right-color:#fff; }
+#toolsDrawer #tcForm button[type="submit"] { margin-top:5px !important; }
 </style>
 </head>
 
@@ -6621,7 +6622,7 @@ clearGpxButton.addEventListener("click", function () {
     const names=['Team Points','Team Lines','Personnel Positions'];
     let client, group=null, channel=null, timer=null, busy=false, generation=0, refreshing=false, pending=false;
     const root=document.createElement('div'); root.id='tcControl'; root.style.cssText='margin:8px 0;color:white;font:12px Arial;overflow-wrap:anywhere';
-    root.innerHTML='<div class="tools-heading">TOPOTAC CONNECT</div><button type="button" id="tcToggle" aria-expanded="false" aria-controls="tcPanel">TEAM CONNECT</button><div id="tcPanel" hidden><form id="tcForm"><label>Unit ID<input id="tcUnit" maxlength="32" required autocomplete="username" style="width:100%;box-sizing:border-box"></label><label>Group password<input id="tcPass" type="password" required autocomplete="current-password" style="width:100%;box-sizing:border-box"></label><button type="submit" style="margin-top:5px">SUBMIT</button></form><div id="tcActions" hidden><label><input type="checkbox" id="tcWake"> Keep screen awake during GPS</label><button id="tcLeave">DISCONNECT</button></div><div id="tcStatus" role="status"></div><div id="tcGpsStatus" role="status"></div></div>';
+    root.innerHTML='<div class="tools-heading">TOPOTAC CONNECT</div><button type="button" id="tcToggle" aria-expanded="false" aria-controls="tcPanel">TEAM CONNECT</button><div id="tcPanel" hidden><form id="tcForm"><label>Unit ID<input id="tcUnit" maxlength="32" required autocomplete="username" style="width:100%;box-sizing:border-box"></label><label>Group password<input id="tcPass" type="password" required autocomplete="current-password" style="width:100%;box-sizing:border-box"></label><button type="submit">SUBMIT</button></form><div id="tcActions" hidden><label><input type="checkbox" id="tcWake"> Keep screen awake during GPS</label><button id="tcLeave">DISCONNECT</button></div><div id="tcStatus" role="status"></div><div id="tcGpsStatus" role="status"></div></div>';
     L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);document.getElementById('toolsDrawer').prepend(root);
     const el=id=>root.querySelector('#'+id), status=s=>el('tcStatus').textContent=s;
     el('tcToggle').onclick=()=>{el('tcPanel').hidden=!el('tcPanel').hidden;el('tcToggle').setAttribute('aria-expanded',String(!el('tcPanel').hidden));};
