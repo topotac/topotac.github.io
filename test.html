@@ -1997,6 +1997,10 @@ html, body {
 #map.tt-drawing .leaflet-pane .leaflet-interactive {
   pointer-events: none !important;
 }
+
+/* Team symbols: independent of tactical line color. */
+.tc-team-point { background:transparent; border:0; }
+.tc-team-point-symbol { width:36px;height:36px;box-sizing:border-box;border:2px solid #171717;border-radius:50%;background:#ff861c;box-shadow:inset 0 0 0 4px white,0 1px 5px #0009;display:flex;align-items:center;justify-content:center;color:#171717;font:bold 13px Arial; }
 </style>
 </head>
 
@@ -5076,7 +5080,7 @@ clearGpxButton.addEventListener("click", function () {
   function pointPopup(p) {
     const name = p.name ? "<strong>"+escapeHtml(p.name)+"</strong><br>" : "";
     return '<div style="min-width:190px;line-height:1.6">'+name+
-      '<strong>Point '+p.id+'</strong><br>'+
+      '<strong>PRIVATE POINT '+p.id+'</strong><br>'+
       toDDM(Math.abs(p.lat))+(p.lat>=0?' N':' S')+', '+toDDM(Math.abs(p.lng))+(p.lng>=0?' E':' W')+'<br>'+
       '<button type="button" data-point-action="copy" data-point-id="'+p.id+'">COPY</button> '+
       '<button type="button" data-point-action="rename" data-point-id="'+p.id+'">RENAME</button> '+
@@ -5481,7 +5485,7 @@ clearGpxButton.addEventListener("click", function () {
     };
     const linePopup=()=>{
       const wrap=document.createElement("div");
-      const title=document.createElement("strong");title.textContent=line.name;wrap.append(title);
+      const title=document.createElement("strong");title.textContent="PRIVATE LINE · "+line.name;wrap.append(title);
       const info=document.createElement("div");info.textContent=lineLengthLabel(line.vertices)+" · "+line.colorName;wrap.append(info);
       const actions=document.createElement("div");
       actions.className="drawn-line-popup-actions";
@@ -5495,7 +5499,7 @@ clearGpxButton.addEventListener("click", function () {
       };
       const editBtn=makeAction("EDIT VERTICES");
       editBtn.addEventListener("click",()=>startLineVertexEdit(line,redraw));
-      if(tc.connected()){const shareBtn=makeAction("SHARE COPY");shareBtn.addEventListener("click",()=>tc.share("line",line));}
+      if(tc.connected()){const shareBtn=makeAction("SHARE WITH TEAM");shareBtn.addEventListener("click",()=>tc.share("line",line));}
       const exportBtn=makeAction("EXPORT GPX");
       exportBtn.addEventListener("click",()=>exportDrawnLineGpx(line));
       const hoseBtn=makeAction("HOSE LAY PROFILE");
@@ -6611,7 +6615,7 @@ clearGpxButton.addEventListener("click", function () {
   // TopoTAC Connect: opt-in test integration, separate from local features.
   const tc = (()=>{
     const layers=[L.layerGroup(),L.layerGroup(),L.layerGroup()];
-    const names=['Shared Points','Shared Lines','Personnel Positions'];
+    const names=['Team Points','Team Lines','Personnel Positions'];
     let client, group=null, channel=null, timer=null, busy=false, generation=0, refreshing=false, pending=false;
     const root=document.createElement('div'); root.id='tcControl'; root.style.cssText='margin:8px 0;color:white;font:12px Arial;overflow-wrap:anywhere';
     root.innerHTML='<div class="tools-heading">TOPOTAC CONNECT</div><button type="button" id="tcToggle" aria-expanded="false" aria-controls="tcPanel">TEAM CONNECT</button><div id="tcPanel" hidden><form id="tcForm"><label>Unit ID<input id="tcUnit" maxlength="32" required autocomplete="username" style="width:100%;box-sizing:border-box"></label><label>Group password<input id="tcPass" type="password" required autocomplete="current-password" style="width:100%;box-sizing:border-box"></label><button type="submit">SUBMIT</button></form><div id="tcActions" hidden><label><input type="checkbox" id="tcWake"> Keep screen awake during GPS</label><button id="tcLeave">DISCONNECT</button></div><div id="tcStatus" role="status"></div><div id="tcGpsStatus" role="status"></div></div>';
@@ -6624,8 +6628,8 @@ clearGpxButton.addEventListener("click", function () {
     function popup(title,detail){const d=document.createElement('div');const b=document.createElement('strong');b.textContent=title;d.append(b,document.createElement('br'),document.createTextNode(detail));return d;}
     function button(d,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{try{await fn();}catch(e){status(e.message);alert(e.message);}};d.append(document.createElement('br'),b);}
     async function change(table,id,values){const g=group;if(!g)throw Error('Not connected');let q=values?client.from(table).update(values):client.from(table).delete();const rows=check(await q.eq('id',id).eq('group_id',g.group_id).select('id'));if(!rows.length)throw Error('No record changed');await refresh();}
-    async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;try{const [ps,ls,us]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id),client.from('shared_lines').select('*').eq('group_id',g.group_id),client.rpc('topotac_get_positions',{p_group_id:g.group_id})]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;layers.forEach(l=>l.clearLayers());for(const p of points){const d=popup(p.name||'Shared point','Shared point');button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,80)});});button(d,'DELETE',async()=>{if(confirm('Delete for everyone?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true});m.bindPopup(d).addTo(layers[0]);m.on('dragend',async()=>{try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
-    for(const l of lines){const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup(l.name||'Shared line','Shared line');button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,80)});});button(d,'DELETE',async()=>{if(confirm('Delete for everyone?'))await change('shared_lines',l.id,null);});L.polyline(coords.map(c=>[c[1],c[0]]),{color:lineColors[l.properties?.colorName]||'#ff861c',weight:5,dashArray:'8 4'}).bindPopup(d).addTo(layers[1]);}
+    async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;try{const [ps,ls,us]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id),client.from('shared_lines').select('*').eq('group_id',g.group_id),client.rpc('topotac_get_positions',{p_group_id:g.group_id})]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;layers.forEach(l=>l.clearLayers());for(const p of points){const d=popup('TEAM POINT',p.name||'Unnamed point');button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,80)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true,icon:L.divIcon({className:'tc-team-point',html:'<div class="tc-team-point-symbol">T</div>',iconSize:[36,36],iconAnchor:[18,18]})});m.bindPopup(d).addTo(layers[0]);m.on('dragend',async()=>{try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
+    for(const l of lines){const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup('TEAM LINE',l.name||'Unnamed line');button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,80)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_lines',l.id,null);});const path=coords.map(c=>[c[1],c[0]]);const teamColor=lineColors[l.properties?.colorName]||'#ff861c';L.polyline(path,{color:'#171717',weight:9,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:'#fff',weight:7,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt'}).bindPopup(d).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:22,opacity:0.001}).bindPopup(d).addTo(layers[1]);}
     for(const u of units){const age=Math.max(0,Math.floor((Date.now()-Date.parse(u.reported_at))/60000));const m=L.circleMarker([u.latitude,u.longitude],{radius:8,color:'#fff',weight:2,fillColor:age<5?'#1877f2':age<15?'#e9b400':age<60?'#d62828':'#555',fillOpacity:1});const label=document.createElement('span');label.textContent=u.unit_id;m.bindTooltip(label,{permanent:true,direction:'right'}).bindPopup(popup(u.unit_id,'Last report: '+new Date(u.reported_at).toLocaleString()+' · '+age+' min ago · accuracy '+(u.accuracy_m==null?'unknown':Math.round(u.accuracy_m*3.28084)+' ft'))).addTo(layers[2]);}status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{refreshing=false;if(pending){pending=false;refresh();}}}
     async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;el('tcToggle').textContent='CONNECTED:'+r.unit_id;layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     el('tcForm').onsubmit=e=>{e.preventDefault();connect();};
@@ -6641,7 +6645,7 @@ clearGpxButton.addEventListener("click", function () {
     window.addEventListener('online',()=>{if(group){refresh();report(latestGpsPosition);}});
     setInterval(()=>report(latestGpsPosition),1000);
     async function share(kind,item){if(!group){alert('Connect first');return;}if(!confirm('Share a copy with everyone in this group?'))return;try{const row=kind==='point'?{name:item.name,latitude:item.lat,longitude:item.lng}:{name:item.name,geometry:{type:'LineString',coordinates:item.vertices.map(v=>[v.lng,v.lat])},properties:{colorName:item.colorName}};check(await client.from(kind==='point'?'shared_points':'shared_lines').insert({...row,group_id:group.group_id}));await refresh();status('Shared copy saved');}catch(e){alert('Share not confirmed: '+e.message);}}
-    map.on('popupopen',e=>{if(!group)return;const d=e.popup.getElement();const p=d?.querySelector('[data-point-id]');if(p){const item=markedPoints.find(x=>String(x.id)===p.dataset.pointId);if(item&&!d.querySelector('.tc-share')){const b=document.createElement('button');b.className='tc-share';b.textContent='SHARE COPY';b.onclick=()=>share('point',item);p.parentElement.append(b);}}});
+    map.on('popupopen',e=>{if(!group)return;const d=e.popup.getElement();const p=d?.querySelector('[data-point-id]');if(p){const item=markedPoints.find(x=>String(x.id)===p.dataset.pointId);if(item&&!d.querySelector('.tc-share')){const b=document.createElement('button');b.className='tc-share';b.textContent='SHARE WITH TEAM';b.onclick=()=>share('point',item);p.parentElement.append(b);}}});
     return {share,connected:()=>!!group,report,resetGps,gpsLabel,wakeUpdate};
   })();
 
