@@ -2433,6 +2433,12 @@ window.jspdf={jsPDF:PDF};
     doubleClickZoom: true
   }).setView([42.4368, -123.1400], 9);
 
+  // GeoPDF imagery stays above LiDAR and below standard vector overlays.
+  map.createPane("topotacLidarPane");
+  map.getPane("topotacLidarPane").style.zIndex = 250;
+  map.createPane("topotacGeoPDFPane");
+  map.getPane("topotacGeoPDFPane").style.zIndex = 350;
+
   // ZOOM CONTROLS — fixed in the lower-right corner.
   L.control.zoom({position:"bottomright",zoomInTitle:"Zoom in",zoomOutTitle:"Zoom out"}).addTo(map);
 
@@ -2536,6 +2542,7 @@ window.jspdf={jsPDF:PDF};
     [[42.0, -124.0], [43.0, -122.0]],
     {
       opacity: 0.80,
+      pane: "topotacLidarPane",
       interactive: false
     }
   );
@@ -6927,7 +6934,7 @@ function tiledOverlay(record){
        !map.getBounds().pad(.15).intersects(L.latLngBounds(bounds)))return;
     const url=URL.createObjectURL(blob);
     try{
-     const layer=L.imageOverlay(url,bounds,{opacity:group.amgOpacity??1,interactive:false});
+     const layer=L.imageOverlay(url,bounds,{opacity:group.amgOpacity??1,pane:"topotacGeoPDFPane",interactive:false});
      layer.addTo(group);active.set(key,{layer,url});
     }catch(error){URL.revokeObjectURL(url);throw error;}
    }).catch(error=>{
@@ -6966,7 +6973,7 @@ function showMap(record, zoom = false) {
     item = tiledOverlay(record);
   } else {
     const url = URL.createObjectURL(record.blob);
-    item = {layer: L.imageOverlay(url, record.meta.bounds, {opacity:1,interactive:false}), url};
+    item = {layer: L.imageOverlay(url, record.meta.bounds, {opacity:1,pane:"topotacGeoPDFPane",interactive:false}), url};
   }
   mapRecords.set(record.id, record);
   const selected=geoPDFSelections[record.id]!==false;
