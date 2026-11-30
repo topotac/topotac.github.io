@@ -2005,6 +2005,8 @@ html, body {
 .tc-team-point { background:transparent; border:0; }
 .tc-team-point-symbol { width:23px;height:23px;box-sizing:border-box;border:2px solid #171717;border-radius:50%;background:#ff861c;box-shadow:inset 0 0 0 2px white,0 1px 5px #0009;display:flex;align-items:center;justify-content:center;color:#171717;font:bold 13px Arial; }
 
+.leaflet-tooltip.tt-point-label { background:#fff; color:#000; border:1px solid #ccc; font:bold 11px/1.2 Arial,sans-serif; opacity:1; padding:1px 4px; pointer-events:none; }
+.leaflet-tooltip-top.tt-point-label::before { border-top-color:#fff; }
 .leaflet-tooltip.tc-personnel-id { background:#fff; color:#000; border:1px solid #ccc; font-weight:bold; opacity:1; padding:1px 5px; line-height:1.2; }
 .leaflet-tooltip-right.tc-personnel-id::before { border-right-color:#fff; }
 #toolsDrawer #tcForm button[type="submit"] { margin-top:5px !important; }
@@ -5107,6 +5109,21 @@ clearGpxButton.addEventListener("click", function () {
       window.alert("TopoTAC warning: Marked points could not be saved. Changes may be lost when you close this page.");
     }
   }
+  // Compact display labels; full names remain in storage and popups.
+  function shortPointName(name) {
+    const chars = Array.from(String(name ?? '').trim());
+    const space = chars.findIndex(c => /\s/u.test(c));
+    if (space >= 0 && space <= 6) return chars.slice(0, space).join('');
+    return chars.length <= 6 ? chars.join('') : chars.slice(0, 6).join('') + '...';
+  }
+  function updatePointLabel(marker, name) {
+    const short = shortPointName(name);
+    if (!short) { marker.unbindTooltip(); return; }
+    const label = document.createElement('span');
+    label.textContent = short;
+    if (marker.getTooltip()) marker.setTooltipContent(label);
+    else marker.bindTooltip(label, {permanent:true, direction:'top', offset:[0,-12], className:'tt-point-label', interactive:false});
+  }
   function pointPopup(p) {
     const name = p.name ? '<div class="tc-item-name">'+escapeHtml(p.name)+'</div>' : '';
     const coords = toDDM(Math.abs(p.lat))+(p.lat>=0?' N':' S')+', '+toDDM(Math.abs(p.lng))+(p.lng>=0?' E':' W');
@@ -5120,6 +5137,7 @@ clearGpxButton.addEventListener("click", function () {
     const icon = L.divIcon({className:"",html:'<div class="marked-point-pin">'+p.id+'</div>',iconSize:[21,21],iconAnchor:[10.5,10.5]});
     const marker = L.marker([p.lat,p.lng],{icon,draggable:true,bubblingMouseEvents:false});
     marker.bindPopup(pointPopup(p),{className:"tt-point-balloon",minWidth:0,maxWidth:205});
+    updatePointLabel(marker, p.name);
     marker.on("dragend", () => {
       const pos = marker.getLatLng();
       p.lat=pos.lat; p.lng=pos.lng;
@@ -5280,7 +5298,7 @@ clearGpxButton.addEventListener("click", function () {
           blockDialogClickThrough();
           if (name===null) return;
           p.name=name.trim().slice(0,100);
-          pointMarkers.get(id).setPopupContent(pointPopup(p));saveMarkedPoints();
+          pointMarkers.get(id).setPopupContent(pointPopup(p));updatePointLabel(pointMarkers.get(id),p.name);saveMarkedPoints();
         } else if (action==="delete") {
           const confirmed=confirm("Delete point "+id+"?");
           blockDialogClickThrough();
@@ -6707,7 +6725,7 @@ clearGpxButton.addEventListener("click", function () {
     map.on('click',()=>{if(group&&expandedPersonnel&&!map._popup){expandedPersonnel=null;renderPersonnel();}});
     function button(d,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{try{await fn();}catch(e){status(e.message);alert(e.message);}};b.className='drawn-line-popup-button';d.querySelector('.drawn-line-popup-actions').append(b);}
     async function change(table,id,values){const g=group;if(!g)throw Error('Not connected');let q=values?client.from(table).update(values):client.from(table).delete();const rows=check(await q.eq('id',id).eq('group_id',g.group_id).select('id'));if(!rows.length)throw Error('No record changed');await refresh();}
-    async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;try{const [ps,ls,us]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id),client.from('shared_lines').select('*').eq('group_id',g.group_id),client.rpc('topotac_get_positions_v2',{p_group_id:g.group_id})]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;layers.forEach(l=>l.clearLayers());for(const p of points){const d=popup('TEAM POINT',p.name||'Unnamed point');d.classList.add('tt-compact-point');const coords=document.createElement('div');coords.className='tt-point-coords';coords.textContent=toDDM(Math.abs(p.latitude))+(p.latitude>=0?' N':' S')+', '+toDDM(Math.abs(p.longitude))+(p.longitude>=0?' E':' W');d.insertBefore(coords,d.querySelector('.drawn-line-popup-actions'));itemAttribution(d,p);button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true,icon:L.divIcon({className:'tc-team-point',html:'<div class="tc-team-point-symbol">T</div>',iconSize:[23,23],iconAnchor:[11.5,11.5]})});m.bindPopup(d,{className:"tt-point-balloon",minWidth:0,maxWidth:205}).addTo(layers[0]);m.on('dragend',async()=>{try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
+    async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;try{const [ps,ls,us]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id),client.from('shared_lines').select('*').eq('group_id',g.group_id),client.rpc('topotac_get_positions_v2',{p_group_id:g.group_id})]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;layers.forEach(l=>l.clearLayers());for(const p of points){const d=popup('TEAM POINT',p.name||'Unnamed point');d.classList.add('tt-compact-point');const coords=document.createElement('div');coords.className='tt-point-coords';coords.textContent=toDDM(Math.abs(p.latitude))+(p.latitude>=0?' N':' S')+', '+toDDM(Math.abs(p.longitude))+(p.longitude>=0?' E':' W');d.insertBefore(coords,d.querySelector('.drawn-line-popup-actions'));itemAttribution(d,p);button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true,icon:L.divIcon({className:'tc-team-point',html:'<div class="tc-team-point-symbol">T</div>',iconSize:[23,23],iconAnchor:[11.5,11.5]})});updatePointLabel(m,p.name);m.bindPopup(d,{className:"tt-point-balloon",minWidth:0,maxWidth:205}).addTo(layers[0]);m.on('dragend',async()=>{try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
     for(const l of lines){const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup('TEAM LINE',l.name||'Unnamed line');itemAttribution(d,l);button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_lines',l.id,null);});const path=coords.map(c=>[c[1],c[0]]);const teamColor=lineColors[l.properties?.colorName]||'#ff861c';L.polyline(path,{color:'#171717',weight:9,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:'#fff',weight:7,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt'}).bindPopup(d).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:22,opacity:0.001}).bindPopup(d).addTo(layers[1]);}
     personnelUnits=units;renderPersonnel();status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{refreshing=false;if(pending){pending=false;refresh();}}}
     async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;el('tcToggle').textContent='CONNECTED: '+r.unit_id;client.rpc('topotac_group_name',{p_group_id:r.group_id}).then(({data,error})=>{if(group===r&&!error&&typeof data==='string'&&data)el('tcToggle').textContent='CONNECTED: '+r.unit_id+' ('+data+')';}).catch(()=>{});layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
