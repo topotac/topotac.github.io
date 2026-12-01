@@ -440,7 +440,8 @@
    'use strict';
    const $ = id => document.getElementById(id);
    const bounds = L.latLngBounds([41.92255, -124.0669], [42.77744, -123.1031]);
-   const map = L.map('map', { maxZoom: 19 }).fitBounds(bounds);
+   const map = L.map('map', { maxZoom: 19, zoomControl: false }).fitBounds(bounds);
+   L.control.zoom({ position: 'bottomright' }).addTo(map);
    function home() { map.fitBounds(bounds, { animate: false }); map.setZoom(map.getZoom() + 2, { animate: false }); }
    home();
    const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
