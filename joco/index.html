@@ -444,7 +444,7 @@
    L.control.zoom({ position: 'bottomright' }).addTo(map);
    function home() {
        const homeCenter = [42.430300, -123.330800];
-       const homeZoom = map.getBoundsZoom(bounds) + (window.innerWidth <= 700 ? 1 : 2);
+       const homeZoom = map.getBoundsZoom(bounds) + (window.innerWidth <= 700 ? 2 : 2);
        map.setView(homeCenter, homeZoom, { animate: false });
    }
    home();
