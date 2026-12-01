@@ -2324,6 +2324,13 @@ html, body {
   map.createPane("topotacGeoPDFPane");
   map.getPane("topotacGeoPDFPane").style.zIndex = 350;
 
+  // Personnel positions and labels above ordinary map labels, below popups.
+  map.createPane('tcPersonnelPane');
+  map.getPane('tcPersonnelPane').style.zIndex = 660;
+  map.createPane('tcPersonnelLabelPane');
+  map.getPane('tcPersonnelLabelPane').style.zIndex = 670;
+  map.getPane('tcPersonnelLabelPane').style.pointerEvents = 'none';
+
   // ZOOM CONTROLS — fixed in the lower-right corner.
   L.control.zoom({position:"bottomright",zoomInTitle:"Zoom in",zoomOutTitle:"Zoom out"}).addTo(map);
 
@@ -6585,9 +6592,9 @@ clearGpxButton.addEventListener("click", function () {
         if(c)c.push({u,pt});else clusters.push([{u,pt}]);
       }
       function marker(u,where){
-        const m=L.circleMarker(where,{radius:8,color:'#fff',weight:2,fillColor:personnelColor(u.reported_at),fillOpacity:1,bubblingMouseEvents:false});
+        const m=L.circleMarker(where,{pane:'tcPersonnelPane',radius:8,color:'#fff',weight:2,fillColor:personnelColor(u.reported_at),fillOpacity:1,bubblingMouseEvents:false});
         const label=document.createElement('span');label.textContent=u.unit_id;
-        m.bindTooltip(label,{permanent:true,direction:'right',className:'tc-personnel-id'}).bindPopup(personnelPopup(u),{minWidth:145,maxWidth:210}).addTo(layer);return m;
+        m.bindTooltip(label,{permanent:true,direction:'right',className:'tc-personnel-id',pane:'tcPersonnelLabelPane'}).bindPopup(personnelPopup(u),{minWidth:145,maxWidth:210}).addTo(layer);return m;
       }
       for(const c of clusters){
         if(c.length===1){const u=c[0].u;marker(u,[u.latitude,u.longitude]);continue;}
@@ -6596,11 +6603,11 @@ clearGpxButton.addEventListener("click", function () {
         const origin=map.layerPointToLatLng(center);
         if(expandedPersonnel===key){
           const radius=Math.max(45,c.length*15);
-          c.forEach(({u},i)=>{const angle=2*Math.PI*i/c.length-Math.PI/2;const target=map.layerPointToLatLng(center.add(L.point(Math.cos(angle)*radius,Math.sin(angle)*radius)));L.polyline([[u.latitude,u.longitude],target],{color:'#555',weight:1.5,interactive:false}).addTo(layer);marker(u,target);});
-          L.circleMarker(origin,{radius:5,color:'#fff',weight:1,fillColor:'#555',fillOpacity:1,bubblingMouseEvents:false}).addTo(layer).on('click',()=>{expandedPersonnel=null;renderPersonnel();});
+          c.forEach(({u},i)=>{const angle=2*Math.PI*i/c.length-Math.PI/2;const target=map.layerPointToLatLng(center.add(L.point(Math.cos(angle)*radius,Math.sin(angle)*radius)));L.polyline([[u.latitude,u.longitude],target],{pane:'tcPersonnelPane',color:'#555',weight:1.5,interactive:false}).addTo(layer);marker(u,target);});
+          L.circleMarker(origin,{pane:'tcPersonnelPane',radius:5,color:'#fff',weight:1,fillColor:'#555',fillOpacity:1,bubblingMouseEvents:false}).addTo(layer).on('click',()=>{expandedPersonnel=null;renderPersonnel();});
         }else{
-          const m=L.circleMarker(origin,{radius:11,color:'#fff',weight:2,fillColor:'#333',fillOpacity:1,bubblingMouseEvents:false}).addTo(layer);
-          m.bindTooltip(c.length+' personnel',{permanent:true,direction:'right',className:'tc-personnel-id'});
+          const m=L.circleMarker(origin,{pane:'tcPersonnelPane',radius:11,color:'#fff',weight:2,fillColor:'#333',fillOpacity:1,bubblingMouseEvents:false}).addTo(layer);
+          m.bindTooltip(c.length+' personnel',{permanent:true,direction:'right',className:'tc-personnel-id',pane:'tcPersonnelLabelPane'});
           m.on('click',()=>{expandedPersonnel=key;renderPersonnel();});
         }
       }
