@@ -83,6 +83,7 @@
    button {
      cursor: pointer;
    }
+   #gps.gps-wait { background: #b45309; color: white; border-color: #b45309; }
    button.active {
      background: #172c43;
      color: white;
@@ -369,8 +370,8 @@
      Map tools
     </h2>
     <div class="tools">
-     <button id="gps">
-      GPS
+     <button id="gps" title="Shows your current location once. Tap again to refresh. No continuous tracking.">
+      GPS — Locate Once
      </button>
      <button id="reset">
       Reset
@@ -519,10 +520,35 @@
    map.on('moveend zoomend', schedule);
    map.on('click', e => { $('coords').textContent = e.latlng.lat.toFixed(6) + ', ' + e.latlng.lng.toFixed(6) + ' · ' + (bounds.contains(e.latlng) ? 'Within modeled area' : 'Outside modeled area'); });
    let loc;
-   $('gps').onclick = () => map.locate({ setView: true, maxZoom: 16 });
-   map.on('locationfound', e => { if (loc)
-       map.removeLayer(loc); loc = L.layerGroup([L.circleMarker(e.latlng, { radius: 7, color: '#fff', fillColor: '#1674d1', fillOpacity: 1 }), L.circle(e.latlng, { radius: e.accuracy, color: '#1674d1', weight: 1, fillOpacity: .08 })]).addTo(map); });
-   map.on('locationerror', e => { $('coords').textContent = 'Location unavailable: ' + e.message; });
+   const gpsButton = $('gps');
+   gpsButton.onclick = () => {
+       if (!navigator.geolocation) {
+           $('coords').textContent = 'GPS unavailable in this browser.';
+           return;
+       }
+       gpsButton.disabled = true;
+       gpsButton.textContent = 'GPS WAIT…';
+       gpsButton.classList.add('gps-wait');
+       function finishGPS() {
+           gpsButton.disabled = false;
+           gpsButton.textContent = 'GPS — Locate Once';
+           gpsButton.classList.remove('gps-wait');
+       }
+       navigator.geolocation.getCurrentPosition(position => {
+           const c = position.coords;
+           const point = L.latLng(c.latitude, c.longitude);
+           if (loc) map.removeLayer(loc);
+           loc = L.layerGroup([
+               L.circleMarker(point, { radius: 7, color: '#fff', fillColor: '#1674d1', fillOpacity: 1, interactive: false }),
+               L.circle(point, { radius: c.accuracy, color: '#1674d1', weight: 1, fillOpacity: .08, interactive: false })
+           ]).addTo(map);
+           map.setView(point, Math.max(map.getZoom(), 16));
+           finishGPS();
+       }, error => {
+           finishGPS();
+           $('coords').textContent = 'Location unavailable: ' + error.message;
+       }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+   };
    $('reset').onclick = home;
    function toggle(open) { $('panel').classList.toggle('closed', !open); $('togglePanel').setAttribute('aria-expanded', open); map.invalidateSize(); }
    $('togglePanel').onclick = () => toggle($('panel').classList.contains('closed'));
