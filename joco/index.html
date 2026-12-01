@@ -34,6 +34,11 @@
      margin: 0;
      letter-spacing: .02em;
    }
+   #radioStatus {
+     font-size: .68em;
+     font-weight: 500;
+     color: #d4e4f3;
+   }
    header small {
      color: #cad8e7;
    }
@@ -303,7 +308,7 @@
   <header>
    <div>
     <h1>
-     Mt Bluey
+     Mt Bluey <span id="radioStatus" aria-live="polite">— 5W Handheld</span>
     </h1>
     <small>
      Radio coverage assessment · VHF 154.xxx MHz (masked)
@@ -461,7 +466,9 @@
        $('p' + x).classList.toggle('active', x === mode);
        $('p' + x).setAttribute('aria-pressed', x === mode);
    } $('description').textContent = 'Predicted ability of a ' + (mode === 5 ? 'handheld' : 'vehicle-mounted') + ' radio to reach Mt Bluey.'; syncCoverage(); }
-   function syncCoverage() { let im = images[mode]; im.setOpacity(+$('opacity').value / 100); if ($('coverage').checked)
+   function syncCoverage() {
+       $('radioStatus').textContent = '— ' + (mode === 5 ? '5W Handheld' : '50W Vehicle') + ((!$('coverage').checked || +$('opacity').value === 0) ? ' (hidden)' : '');
+       let im = images[mode]; im.setOpacity(+$('opacity').value / 100); if ($('coverage').checked)
        im.addTo(map);
    else
        map.removeLayer(im); $('pct').textContent = $('opacity').value + '%'; }
