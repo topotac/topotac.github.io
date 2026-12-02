@@ -4576,9 +4576,9 @@ function historicalPerimeterStyle() {
       "OR Historical Fires": historicalFirePerimeterLayer,
       "OR RAWS WX": rawsLayer,
       "US Air Quality (AQI)": airQualityLayer,
-      "Drawn Lines": drawnLineLayer,
-      "Marked Points": markedPointsLayer,
-      "GPS Track Lines": gpsTrackLayer,
+      "Private Lines": drawnLineLayer,
+      "Private Points": markedPointsLayer,
+      "Private GPS Track": gpsTrackLayer,
 
     },
     {
@@ -4617,7 +4617,7 @@ function historicalPerimeterStyle() {
       // Reorder menu DOM only; preserve layer identities and map stacking.
       const labels = [...overlays.querySelectorAll(':scope > label')];
       const labelName = label => label.textContent.trim();
-      const ordered = ['US Air Quality (AQI)','Drawn Lines','Marked Points','Drawn Polygons','GPS Track Lines','Team Lines','Team Points','Team Polygons','Personnel Positions'];
+      const ordered = ['US Air Quality (AQI)','Private Points','Private Lines','Private Polygons','Private GPS Track','Team Points','Team Lines','Team Polygons','Personnel Positions'];
       for (const name of ordered) {
         const label = labels.find(l => labelName(l) === name);
         if (label) overlays.append(label);
@@ -6684,7 +6684,7 @@ clearGpxButton.addEventListener("click", function () {
   // FEATURES — local polygons, independent of Team Connect.
   const fp = id => document.getElementById(id);
   const polygonLayer = L.layerGroup().addTo(map), polygonDraft = L.layerGroup().addTo(map);
-  layerControl.addOverlay(polygonLayer,'Drawn Polygons');
+  layerControl.addOverlay(polygonLayer,'Private Polygons');
   const polygonKey='topotac.drawnPolygons.v1';
   let polygonUndoStack=[];
   let polygons=[], corners=[], editing=null, handles=L.layerGroup().addTo(map);
