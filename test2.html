@@ -1878,7 +1878,7 @@ html, body {
 #polygonPanel input:not([type=range]),#polygonPanel select {min-height:30px;}
 #polygonPanel button {min-width:0;padding:4px;}
 #pointEntryPanel {left:9px!important;right:auto!important;}
-#map.tt-drawing .leaflet-marker-pane .tt-polygon-handle.leaflet-marker-draggable{pointer-events:auto!important}
+#map.tt-drawing .leaflet-marker-pane .tt-polygon-handle{pointer-events:auto!important}
 .tt-polygon-label{font:bold 11px Arial;text-align:center;white-space:nowrap}
 
 /* Match feature submenus to the polygon theme; retain existing layouts. */
@@ -6677,6 +6677,7 @@ clearGpxButton.addEventListener("click", function () {
   const polygonLayer = L.layerGroup().addTo(map), polygonDraft = L.layerGroup().addTo(map);
   layerControl.addOverlay(polygonLayer,'Drawn Polygons');
   const polygonKey='topotac.drawnPolygons.v1';
+  let polygonUndoStack=[];
   let polygons=[], corners=[], editing=null, handles=L.layerGroup().addTo(map);
   try { const saved=JSON.parse(localStorage.getItem(polygonKey)||'[]'); if(Array.isArray(saved)) polygons=saved.filter(p=>p && Array.isArray(p.vertices) && p.vertices.length>=3 && p.vertices.every(validPolygonVertex) && typeof p.name === 'string' && /^#[0-9a-f]{6}$/i.test(p.color) && Number.isFinite(p.opacity) && p.opacity>=0 && p.opacity<=1); } catch(e){console.warn(e);}
   function validPolygonVertex(v) {
@@ -6706,8 +6707,49 @@ clearGpxButton.addEventListener("click", function () {
   function savePolygons(){try{localStorage.setItem(polygonKey,JSON.stringify(polygons));}catch(e){alert('Polygon changes could not be saved to browser storage.');}}
   function polygonStats(v){return acreage(v).toFixed(2)+' acres · '+Math.round(lineLengthMeters([...v,v[0]])*3.28084).toLocaleString()+' ft perimeter';}
   function renderPolygons(){polygonLayer.clearLayers();for(const p of polygons){if(p===editing)continue;const shape=L.polygon(p.vertices,{color:p.color,weight:3,opacity:1,fillOpacity:p.opacity,bubblingMouseEvents:false}).addTo(polygonLayer);const label=document.createElement('span');label.textContent=shortPointName(p.name);if(label.textContent)shape.bindTooltip(label,{permanent:true,direction:'center',className:'tt-polygon-label',interactive:false});const d=document.createElement('div');d.className='drawn-line-popup-actions';const title=document.createElement('strong');title.textContent=p.name;const stats=document.createElement('div');stats.textContent=polygonStats(p.vertices);d.append(title,stats);for(const [name,fn] of [['EDIT POLYGON',()=>startPolygon(p)],['EXPORT GPX',()=>exportDrawnLineGpx({...p,vertices:[...p.vertices,p.vertices[0]]})],['DELETE',()=>{if(confirm('Delete this polygon?')){polygons=polygons.filter(x=>x!==p);savePolygons();renderPolygons();}}]]){const b=document.createElement('button');b.className='drawn-line-popup-button';b.textContent=name;b.onclick=fn;d.append(b);}shape.bindPopup(d);shape.on('popupopen',()=>{const old=d.querySelector('.tc-share');if(old)old.remove();if(tc.connected()){const b=document.createElement('button');b.className='tc-share drawn-line-popup-button';b.textContent='SHARE WITH TEAM';b.onclick=()=>tc.share('polygon',p);d.append(b);}});}}
-  function redrawPolygon(){polygonDraft.clearLayers();handles.clearLayers();const color=fp('polygonColor').value,opacity=Number(fp('polygonOpacity').value)/100;fp('polygonOpacityText').textContent=Math.round(opacity*100)+'%';if(corners.length>=3)L.polygon(corners,{color,weight:3,fillOpacity:opacity,interactive:false}).addTo(polygonDraft);else if(corners.length>1)L.polyline(corners,{color,weight:3,interactive:false}).addTo(polygonDraft);corners.forEach((v,i)=>{const m=L.marker(v,{draggable:true,icon:L.divIcon({className:'tt-polygon-handle',html:'<div style="width:12px;height:12px;background:#ff861c;border:2px solid white;border-radius:50%"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(handles);m.on('dragend',()=>{const q=m.getLatLng();corners[i]={lat:q.lat,lng:q.lng};redrawPolygon();});});fp('polygonHint').textContent=corners.length>=3?polygonStats(corners):'Tap map to place corners';fp('polygonFinish').disabled=corners.length<3;fp('polygonUndo').disabled=!corners.length;}
-  function cancelPolygon(){const wasEditing=editing!==null,wasTeam=!!editing?.teamId;polygonActive=false;editing=null;corners=[];polygonDraft.clearLayers();handles.clearLayers();fp('polygonPanel').hidden=true;map.getContainer().style.cursor='';syncDrawingPriority();if(wasEditing)renderPolygons();if(wasTeam)tc.refresh();}
+  function rememberPolygonCorners() {
+    polygonUndoStack.push(corners.map(v=>({...v})));
+  }
+  function redrawPolygon() {
+    polygonDraft.clearLayers();
+    handles.clearLayers();
+    const color=fp('polygonColor').value, opacity=Number(fp('polygonOpacity').value)/100;
+    fp('polygonOpacityText').textContent=Math.round(opacity*100)+'%';
+    if(corners.length>=3) L.polygon(corners,{color,weight:3,fillOpacity:opacity,interactive:false}).addTo(polygonDraft);
+    else if(corners.length>1) L.polyline(corners,{color,weight:3,interactive:false}).addTo(polygonDraft);
+    if(editing) corners.forEach((v,i)=>{
+      const next=corners[(i+1)%corners.length];
+      const a=map.project(v), b=map.project(next);
+      const mid=map.unproject(a.add(b).divideBy(2));
+      const m=L.marker(mid,{bubblingMouseEvents:false,zIndexOffset:100,icon:L.divIcon({className:'tt-polygon-handle',html:'<div style="width:20px;height:20px;box-sizing:border-box;background:white;border:2px solid #ff861c;border-radius:50%;color:#b45309;font:bold 16px/16px Arial;text-align:center">+</div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(handles);
+      m.on('click',e=>{
+        L.DomEvent.stopPropagation(e.originalEvent);
+        rememberPolygonCorners();
+        corners.splice(i+1,0,{lat:mid.lat,lng:mid.lng});
+        redrawPolygon();
+      });
+    });
+    corners.forEach((v,i)=>{
+      const m=L.marker(v,{draggable:true,bubblingMouseEvents:false,zIndexOffset:200,icon:L.divIcon({className:'tt-polygon-handle',html:'<div style="width:20px;height:20px;box-sizing:border-box;background:#ff861c;border:2px solid white;border-radius:50%"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(handles);
+      m.on('dragend',()=>{
+        rememberPolygonCorners();
+        const q=m.getLatLng(); corners[i]={lat:q.lat,lng:q.lng}; redrawPolygon();
+      });
+      if(editing) m.on('click',e=>{
+        L.DomEvent.stopPropagation(e.originalEvent);
+        const button=document.createElement('button');
+        button.className='drawn-line-popup-button';
+        button.textContent=corners.length>3?'DELETE VERTEX':'Minimum 3 vertices';
+        button.disabled=corners.length<=3;
+        button.onclick=()=>{if(corners.length<=3)return;rememberPolygonCorners();corners.splice(i,1);map.closePopup();redrawPolygon();};
+        m.bindPopup(button).openPopup();
+      });
+    });
+    fp('polygonHint').textContent=editing?'Drag corners · + adds vertex · tap corner to delete':(corners.length>=3?polygonStats(corners):'Tap map to place corners');
+    fp('polygonFinish').disabled=corners.length<3;
+    fp('polygonUndo').disabled=editing?!polygonUndoStack.length:!corners.length;
+  }
+  function cancelPolygon(){const wasEditing=editing!==null,wasTeam=!!editing?.teamId;polygonActive=false;editing=null;corners=[];polygonUndoStack=[];polygonDraft.clearLayers();handles.clearLayers();fp('polygonPanel').hidden=true;map.getContainer().style.cursor='';syncDrawingPriority();if(wasEditing)renderPolygons();if(wasTeam)tc.refresh();}
   function startPolygon(p=null){cancelPolygon();if(lineDrawingActive)cancelLineDrawing();if(measureActive)stopMeasure();setPointMode(false);stopLineVertexEdit();pointActionsPanel.hidden=true;fp('featuresMenu').hidden=true;fp('toolsDrawer').hidden=true;fp('toolsToggle').setAttribute('aria-expanded','false');editing=p;if(editing)renderPolygons();if(p?.teamId)tc.refresh();corners=p?p.vertices.map(v=>({...v})):[];fp('polygonName').value=p?p.name:'Polygon '+(polygons.length+1);fp('polygonColor').value=p?p.color:'#ff861c';fp('polygonOpacity').value=p?Math.round(p.opacity*100):20;polygonActive=true;syncDrawingPriority();fp('polygonPanel').hidden=false;map.getContainer().style.cursor='crosshair';redrawPolygon();}
   fp('featuresButton').onclick=()=>{const opening=fp('featuresMenu').hidden;cancelPolygon();if(lineDrawingActive)cancelLineDrawing();setPointMode(false);pointActionsPanel.hidden=true;fp('toolsDrawer').hidden=true;fp('toolsToggle').setAttribute('aria-expanded','false');fp('featuresMenu').hidden=!opening;};
   fp('featurePoint').onclick=()=>{fp('featuresMenu').hidden=true;addPointButton.click();};
@@ -6715,10 +6757,10 @@ clearGpxButton.addEventListener("click", function () {
   fp('featurePolygon').onclick=()=>startPolygon();
   fp('polygonCancel').onclick=cancelPolygon;
   fp('polygonDeleteAll').onclick=()=>{if(!polygons.length)return;if(!confirm('Delete all private polygons on this device? Team polygons will not be affected.'))return;try{localStorage.setItem(polygonKey,'[]');}catch(e){alert('Private polygons could not be deleted from browser storage.');return;}polygons=[];if(!editing?.teamId)cancelPolygon();renderPolygons();};
-  fp('polygonUndo').onclick=()=>{corners.pop();redrawPolygon();};
+  fp('polygonUndo').onclick=()=>{if(editing){if(!polygonUndoStack.length)return;corners=polygonUndoStack.pop();}else corners.pop();redrawPolygon();};
   fp('polygonColor').onchange=redrawPolygon;fp('polygonOpacity').oninput=redrawPolygon;
   fp('polygonFinish').onclick=async()=>{if(!polygonBoundaryValid(corners)||acreage(corners)<0.000001){alert('Draw a polygon with a nonzero area and no crossing or duplicate edges.');return;}const p={name:fp('polygonName').value.trim().slice(0,100)||'Polygon',color:fp('polygonColor').value,opacity:Number(fp('polygonOpacity').value)/100,vertices:corners.map(v=>({...v}))};if(editing?.teamId){const original=editing;fp('polygonFinish').disabled=true;try{await tc.updatePolygon(original,p);if(editing===original)cancelPolygon();}catch(e){alert('Team polygon update not confirmed: '+e.message);}finally{if(editing===original)fp('polygonFinish').disabled=false;}return;}if(editing)polygons[polygons.indexOf(editing)]=p;else polygons.push(p);savePolygons();cancelPolygon();if(!map.hasLayer(polygonLayer))polygonLayer.addTo(map);renderPolygons();};
-  map.on('click',e=>{if(polygonActive&&Date.now()>=suppressPointClicksUntil){corners.push({lat:e.latlng.lat,lng:e.latlng.lng});redrawPolygon();}});
+  map.on('click',e=>{if(polygonActive&&!editing&&Date.now()>=suppressPointClicksUntil){corners.push({lat:e.latlng.lat,lng:e.latlng.lng});redrawPolygon();}});
   fp('measureAreaButton').addEventListener('click',()=>{if(polygonActive)cancelPolygon();fp('featuresMenu').hidden=true;},true);
   for(const id of ['featuresButton','featuresMenu','polygonPanel']){L.DomEvent.disableClickPropagation(fp(id));L.DomEvent.disableScrollPropagation(fp(id));}
   renderPolygons();
