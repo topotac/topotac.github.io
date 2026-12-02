@@ -1019,7 +1019,7 @@ html, body {
 #lineDrawPanel {
   position: absolute;
   top: 59px;
-  left: 105px;
+  left: 9px;
   z-index: 2200;
   background: #171717;
   color: white;
@@ -1029,7 +1029,7 @@ html, body {
   font: 12px Arial;
   box-shadow: 0 2px 7px #0005;
   width: 310px;
-  max-width: calc(100vw - 125px);
+  max-width: calc(100vw - 18px);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1705,8 +1705,8 @@ html, body {
 
 /* MARKED POINT ACTIONS — one panel and one set of button rules. */
 #pointActionsPanel {
-  position:absolute;top:59px;left:105px;z-index:3200;
-  width:310px;max-width:calc(100vw - 125px);box-sizing:border-box;
+  position:absolute;top:59px;left:9px;z-index:3200;
+  width:310px;max-width:calc(100vw - 18px);box-sizing:border-box;
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
   padding:9px;background:#171717;color:#fff;border:2px solid #ff861c;
   border-radius:7px;box-shadow:0 2px 7px #0005;font:12px Arial;
@@ -1866,10 +1866,18 @@ html, body {
 #addPointButton,#drawLineButton{display:none!important}
 #featuresButton{position:absolute;top:9px;left:95px;z-index:2200;min-height:42px;background:#171717;color:white;border:2px solid #ff861c;border-radius:7px;padding:8px 10px;font:bold 12px Arial}
 #featuresButton[aria-pressed=true]{background:#d00000}
-#featuresMenu,#polygonPanel{position:absolute;top:59px;left:95px;z-index:2200;background:#171717;color:white;border:2px solid #ff861c;border-radius:7px;padding:9px;width:190px;max-width:calc(100vw - 125px);box-sizing:border-box;display:grid;gap:6px;font:12px Arial}
+#featuresMenu,#polygonPanel{position:absolute;top:59px;left:9px;z-index:2200;background:#171717;color:white;border:2px solid #ff861c;border-radius:7px;padding:9px;width:310px;max-width:calc(100vw - 18px);box-sizing:border-box;display:grid;gap:6px;font:12px Arial}
 #featuresMenu[hidden],#polygonPanel[hidden]{display:none!important}
 #featuresMenu button,#polygonPanel button{background:#ff861c;color:#111;border:0;border-radius:4px;min-height:40px;font:bold 11px Arial;cursor:pointer}
+#featuresMenu {grid-template-columns:repeat(3,minmax(0,1fr));}
+#polygonPanel {grid-template-columns:repeat(2,minmax(0,1fr));max-height:calc(100dvh - 68px);overflow-y:auto;}
+#polygonHint,#polygonPanel label:has(#polygonOpacity) {grid-column:1/-1;}
+#polygonHint {text-align:center;font-size:11px;}
+#polygonPanel label {min-width:0;}
 #polygonPanel input,#polygonPanel select{width:100%;box-sizing:border-box;accent-color:#ff861c}
+#polygonPanel input:not([type=range]),#polygonPanel select {min-height:30px;}
+#polygonPanel button {min-width:0;padding:4px;}
+#pointEntryPanel {left:9px!important;right:auto!important;}
 #map.tt-drawing .leaflet-marker-pane .tt-polygon-handle.leaflet-marker-draggable{pointer-events:auto!important}
 .tt-polygon-label{font:bold 11px Arial;text-align:center;white-space:nowrap}
 
@@ -2098,7 +2106,7 @@ html, body {
  <div class="legend-section">TEAM CONNECT</div>
  <div class="legend-entry"><i class="legend-dot" style="background:#ff861c;color:#111;font:bold 11px/13px Arial;text-align:center;box-shadow:0 0 0 2px #171717">T</i>Team point</div>
  <div class="legend-entry"><i class="legend-line" style="height:7px;background:repeating-linear-gradient(90deg,#ff861c 0 10px,#fff 10px 16px);border:1px solid #171717"></i>Team line</div>
- <div class="legend-entry"><i class="legend-area" style="border:3px dashed #ff861c;background:#ff861c33"></i>Team polygon</div>
+ <div class="legend-entry"><svg class="legend-area" viewBox="0 0 32 20" aria-hidden="true"><rect x="4" y="4" width="24" height="12" fill="#ff861c33" stroke="#171717" stroke-width="7"/><rect x="4" y="4" width="24" height="12" fill="none" stroke="#fff" stroke-width="5"/><rect x="4" y="4" width="24" height="12" fill="none" stroke="#ff861c" stroke-width="3" stroke-dasharray="6 4"/></svg>Team polygon</div>
  <div class="legend-note">Shared features are visible to connected team members. Line and polygon colors may vary.</div>
  <div class="legend-section">PERSONNEL GPS — REPORT AGE</div>
  <div class="legend-entry"><i class="legend-dot" style="background:#1877f2"></i>Under 5 minutes</div>
@@ -2323,6 +2331,10 @@ html, body {
   map.getPane("topotacLidarPane").style.zIndex = 250;
   map.createPane("topotacGeoPDFPane");
   map.getPane("topotacGeoPDFPane").style.zIndex = 350;
+
+  // Shared polygon outlines stay above private vector features.
+  map.createPane("tcPolygonPane");
+  map.getPane("tcPolygonPane").style.zIndex = 450;
 
   // Personnel positions and labels above ordinary map labels, below popups.
   map.createPane('tcPersonnelPane');
@@ -6632,7 +6644,10 @@ clearGpxButton.addEventListener("click", function () {
       button(d,'EDIT POLYGON',()=>startPolygon(p));
       button(d,'EXPORT GPX',()=>exportDrawnLineGpx({...p,vertices:[...vertices,vertices[0]]}));
       button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this polygon for everyone in the team?'))await change('shared_polygons',row.id,null);});
-      const shape=L.polygon(vertices,{color,weight:3,dashArray:'8 5',fillOpacity:opacity,bubblingMouseEvents:false}).addTo(layers[3]);
+      const pane='tcPolygonPane';
+      L.polygon(vertices,{pane,color:'#171717',weight:9,opacity:1,fill:false,interactive:false}).addTo(layers[3]);
+      L.polygon(vertices,{pane,color:'#fff',weight:7,opacity:1,fill:false,interactive:false}).addTo(layers[3]);
+      const shape=L.polygon(vertices,{pane,color,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt',fillOpacity:opacity,bubblingMouseEvents:false}).addTo(layers[3]);
       const label=document.createElement('span');label.textContent=shortPointName(p.name);if(label.textContent)shape.bindTooltip(label,{permanent:true,direction:'center',className:'tt-polygon-label',interactive:false});shape.bindPopup(d);
     }}
     personnelUnits=units;renderPersonnel();if(pg.error)throw pg.error;status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{refreshing=false;if(pending){pending=false;refresh();}}}
