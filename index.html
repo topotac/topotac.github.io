@@ -13,6 +13,9 @@
  08. Other layers: RAWS, USGS water, and additional overlays
  09. GPS tracking, GPX import, coordinate entry, marked points
  10. Refresh scheduling, layer controls, and event listeners
+ 11. Team Connect, shared features, and personnel positions
+ 12. FEATURES menu and polygon / team-line editing
+ 13. TERaH GeoPDF importer and local tile storage
  Keep index.html and guide.html in the same directory.
 -->
 
@@ -2088,27 +2091,31 @@ html, body {
  <div class="legend-section">FIRE PERIMETERS</div>
  <div class="legend-entry"><i class="legend-area current"></i>Current fire perimeter</div>
  <div class="legend-entry"><i class="legend-area historical"></i>Historical fire perimeter</div>
- <div class="legend-section">GPS & POINTS</div>
+ <div class="legend-section">GPS &amp; GPX</div>
  <div class="legend-entry"><i class="legend-dot" style="background:#2583ff"></i>GPS location</div>
  <div class="legend-entry"><i class="legend-dot" style="background:#d500f9"></i>Address search target (purple crosshair)</div>
  <div class="legend-entry"><i class="legend-line" style="background:#00a6ff;height:5px"></i>Recorded GPS track</div>
- <div class="legend-entry"><i class="legend-dot" style="background:#ff861c;color:#111;font-weight:bold;font-style:normal;text-align:center;line-height:17px">1</i>Marked point (numbered)</div>
+ <div class="legend-entry"><i class="legend-dot" style="background:#16803c"></i>GPX start</div>
+ <div class="legend-entry"><i class="legend-dot" style="background:#d62828"></i>GPX end</div>
+ <div class="legend-note">Imported GPX line colors may vary by track.</div>
+ <div class="legend-section">PRIVATE FEATURES</div>
+ <div class="legend-entry"><i class="legend-dot" style="background:#ff861c;color:#111;font-weight:bold;font-style:normal;text-align:center;line-height:13px">1</i>Marked point (numbered)</div>
  <div class="legend-entry"><i class="legend-line" style="height:4px;background:#ff861c"></i>Saved drawn line (orange, red, blue or black)</div>
  <div class="legend-entry"><i class="legend-dot" style="flex:0 0 7px;width:7px;height:7px;margin:0 5px;background:#fff;border:1px solid #171717;box-shadow:none"></i>100-foot distance dot on drawn line</div>
  <div class="legend-entry"><i class="legend-dot" style="flex:0 0 10px;width:10px;height:10px;margin:0 3.5px;background:#fff;border:1px solid #171717;box-shadow:none"></i>500-foot distance dot (larger)</div>
  <div class="legend-note">Distance dots are measured from the start of each saved line and follow its bends. Count nine 100-foot intervals to locate 900 feet.</div>
  <div class="legend-note">Tap a finished drawn line to view its length, open the Hose Lay Profile, export GPX, or delete it. Drawn lines are saved in this browser.</div>
- <div class="legend-entry"><i class="legend-dot" style="background:#16803c"></i>GPX start</div>
- <div class="legend-entry"><i class="legend-dot" style="background:#d62828"></i>GPX end</div>
- <div class="legend-note">Imported GPX line colors may vary by track.</div>
- <div class="legend-section">POLYGONS</div>
  <div class="legend-entry"><i class="legend-area" style="border:3px solid #ff861c;background:#ff861c33"></i>Private polygon</div>
  <div class="legend-note">Polygon color and fill opacity are selectable. Tap for area and perimeter.</div>
  <div class="legend-section">TEAM CONNECT</div>
  <div class="legend-entry"><i class="legend-dot" style="background:#ff861c;color:#111;font:bold 11px/13px Arial;text-align:center;box-shadow:0 0 0 2px #171717">T</i>Team point</div>
  <div class="legend-entry"><i class="legend-line" style="height:7px;background:repeating-linear-gradient(90deg,#ff861c 0 10px,#fff 10px 16px);border:1px solid #171717"></i>Team line</div>
  <div class="legend-entry"><svg class="legend-area" viewBox="0 0 32 20" aria-hidden="true"><rect x="4" y="4" width="24" height="12" fill="#ff861c33" stroke="#171717" stroke-width="7"/><rect x="4" y="4" width="24" height="12" fill="none" stroke="#fff" stroke-width="5"/><rect x="4" y="4" width="24" height="12" fill="none" stroke="#ff861c" stroke-width="3" stroke-dasharray="6 4"/></svg>Team polygon</div>
- <div class="legend-note">Shared features are visible to connected team members. Line and polygon colors may vary.</div>
+ <div class="legend-note">Shared copies are visible to connected team members. Colored and white dashes distinguish shared boundaries from private originals. Tap team lines for editing, profiles and GPX export.</div>
+ <div class="legend-section">GEOMETRY EDITING</div>
+ <div class="legend-entry"><i class="legend-dot" style="background:#ff861c"></i>Drag vertex to move</div>
+ <div class="legend-entry"><i class="legend-dot" style="background:white;border:2px solid #ff861c;color:#b45309;font:bold 12px/13px Arial;text-align:center">+</i>Insert vertex on edge</div>
+ <div class="legend-note">For polygon and team-line editing, tap an orange vertex to delete it; use UNDO or CANCEL before FINISH.</div>
  <div class="legend-section">PERSONNEL GPS — REPORT AGE</div>
  <div class="legend-entry"><i class="legend-dot" style="background:#1877f2"></i>Under 5 minutes</div>
  <div class="legend-entry"><i class="legend-dot" style="background:#e9b400"></i>5 to under 15 minutes</div>
@@ -6562,7 +6569,7 @@ clearGpxButton.addEventListener("click", function () {
   // INITIAL MAP SIZING
   // =========================================================
 
-  // TopoTAC Connect: opt-in test integration, separate from local features.
+  // TopoTAC Connect: opt-in team integration, separate from local features.
   const tc = (()=>{
     const layers=[L.layerGroup(),L.layerGroup(),L.layerGroup(),L.layerGroup()];
     const names=['Team Points','Team Lines','Personnel Positions','Team Polygons'];
@@ -6633,7 +6640,7 @@ clearGpxButton.addEventListener("click", function () {
     for(const l of lines){if(editing?.teamLine && editing.teamId===l.id)continue;const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup('TEAM LINE',l.name||'Unnamed line');itemAttribution(d,l);const item={teamLine:true,teamId:l.id,teamGroup:g.group_id,teamGeneration:epoch,name:l.name||'Line',color:lineColors[l.properties?.colorName]||lineColors.Orange,colorName:l.properties?.colorName||'Orange',vertices:coords.map(c=>({lat:c[1],lng:c[0]}))};button(d,'EDIT VERTICES',()=>startPolygon(item));button(d,'EXPORT GPX',()=>exportDrawnLineGpx(item));button(d,'HOSE LAY PROFILE',()=>{map.closePopup();openHoseProfile(item);});button(d,'LINE CONSTRUCTION PROFILE',()=>{map.closePopup();openLineConstructionProfile(item);});button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_lines',l.id,null);});const path=coords.map(c=>[c[1],c[0]]);const teamColor=lineColors[l.properties?.colorName]||'#ff861c';L.polyline(path,{color:'#171717',weight:9,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:'#fff',weight:7,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt'}).bindPopup(d).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:22,opacity:0.001}).bindPopup(d).addTo(layers[1]);}
     if(!pg.error){for(const row of pg.data||[]){
       const ring=row.geometry?.coordinates?.[0];
-      if(row.geometry?.type!=='Polygon'||row.geometry.coordinates.length!==1||!Array.isArray(ring)||ring.length<4||!ring.every(c=>Array.isArray(c)&&validPolygonVertex({lng:c[0],lat:c[1]})))continue;
+      if(row.geometry?.type!=='Polygon'||!Array.isArray(row.geometry.coordinates)||row.geometry.coordinates.length!==1||!Array.isArray(ring)||ring.length<4||!ring.every(c=>Array.isArray(c)&&validPolygonVertex({lng:c[0],lat:c[1]})))continue;
       if(ring[0][0]!==ring.at(-1)[0]||ring[0][1]!==ring.at(-1)[1])continue;
       const vertices=ring.slice(0,-1).map(c=>({lat:c[1],lng:c[0]}));
       const color=['#ff861c','#e12626','#1877f2','#16803c','#171717'].includes(row.properties?.color)?row.properties.color:'#ff861c';
@@ -6802,7 +6809,7 @@ panel.innerHTML = `
   <p><button type="button" id="amgConvert">CONVERT & SAVE MAP</button></p>
   <p><a href="https://ftp.wildfire.gov/public/incident_specific_maps/pacific_nw/"
     target="_blank" rel="noopener noreferrer">NIFC PNW INCIDENT MAPS LINK ↗</a></p>
-  <p class="amg-note">TERaH imports georeferenced PDFs then performs Terrain Extraction, Rendering and Handeling functions, locally, all within this device. Choose a downloaded GeoPDF above, select output quality, and tap the Convert and Save button. Saved GeoPDF's appear in the main layers menu near the bottom with an associated opacity control slider. PDFs without usable georeferencing are rejected.</p>
+  <p class="amg-note">TERaH imports georeferenced PDFs then performs Terrain Extraction, Rendering and Handling functions, locally, all within this device. Choose a downloaded GeoPDF above, select output quality, and tap the Convert and Save button. Saved GeoPDF's appear in the main layers menu near the bottom with an associated opacity control slider. PDFs without usable georeferencing are rejected.</p>
   <div id="amgStatus" role="status"></div>
   <h3>Saved maps</h3><div id="amgList">Loading…</div>
   <p class="amg-note">Maps are stored on this device, not the server. Clearing website data may remove them. Verify alignment before field use.</p>`;
