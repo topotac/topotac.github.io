@@ -255,8 +255,8 @@ footer a { margin-right: 14px; }
 <a href="#mir">MIR — Medical Incident Report</a>
 <a href="#line-construction">Line Construction Profile — production and time estimates</a>
 <a href="#draw-lines">Draw Lines</a>
-<a href="#marked-points">Marked Points</a>
-<a href="#drawn-polygons">Drawn Polygons</a>
+<a href="#marked-points">Private Points</a>
+<a href="#drawn-polygons">Private Polygons</a>
 <a href="#team-connect">Team Connect</a>
 <a href="#personnel-gps">Personnel GPS</a>
 <a href="#points-and-acreage-measurement">Points and acreage measurement</a>
@@ -264,8 +264,8 @@ footer a { margin-right: 14px; }
 </div>
 </nav>
 
-<p class="intro">Use the layer menu in the upper-right to control map overlays and base maps; see the current layer order below. Tap TOOLS at the upper-left to open or close the tool drawer. FEATURES sits beside TOOLS and opens POINT, LINE and POLYGON controls. Finished drawn lines offer Hose Lay and Line Construction profiles. The zoom buttons are at the lower-right; the red MIR button above them opens the Medical Incident Report. <a href="#layer-order">Layer order</a> · <a href="#marked-points">Marked Points</a>
-<a href="#drawn-polygons">Drawn Polygons</a>
+<p class="intro">Use the layer menu in the upper-right to control map overlays and base maps; see the current layer order below. Tap TOOLS at the upper-left to open or close the tool drawer. FEATURES sits beside TOOLS and opens POINT, LINE and POLYGON controls. Finished drawn lines offer Hose Lay and Line Construction profiles. The zoom buttons are at the lower-right; the red MIR button above them opens the Medical Incident Report. <a href="#layer-order">Layer order</a> · <a href="#marked-points">Private Points</a>
+<a href="#drawn-polygons">Private Polygons</a>
 <a href="#team-connect">Team Connect</a>
 <a href="#personnel-gps">Personnel GPS</a> · <a href="#gpx-files">GPX Files</a> · <a href="#geopdf-import">GeoPDF Import</a> · <a href="#mir">MIR</a>.</p>
 <h2 class="section-title" id="tools">Tools drawer and controls</h2>
@@ -320,17 +320,17 @@ footer a { margin-right: 14px; }
 </li>
 <li><strong>US Air Quality (AQI)</strong><span class="layer-description"> — EPA AirNow estimated PM2.5 AQI regions; updates while enabled.</span>
 </li>
-<li><strong>Drawn Lines</strong><span class="layer-description"> — Show or hide saved lines without deleting them.</span>
+<li><strong>Private Points</strong><span class="layer-description"> — Points you place on the map.</span>
 </li>
-<li><strong>Marked Points</strong><span class="layer-description"> — Points you place on the map.</span>
+<li><strong>Private Lines</strong><span class="layer-description"> — Show or hide saved lines without deleting them.</span>
 </li>
-<li><strong>Drawn Polygons</strong><span class="layer-description"> — Saved private areas.</span>
+<li><strong>Private Polygons</strong><span class="layer-description"> — Saved private areas.</span>
 </li>
-<li><strong>GPS Track Lines</strong><span class="layer-description"> — Your own GPS recorded tracks.</span>
-</li>
-<li><strong>Team Lines</strong><span class="layer-description"> — Shared lines; when connected.</span>
+<li><strong>Private GPS Track</strong><span class="layer-description"> — Your own GPS recorded tracks.</span>
 </li>
 <li><strong>Team Points</strong><span class="layer-description"> — Shared points; when connected.</span>
+</li>
+<li><strong>Team Lines</strong><span class="layer-description"> — Shared lines; when connected.</span>
 </li>
 <li><strong>Team Polygons</strong><span class="layer-description"> — Shared areas; when connected.</span>
 </li>
@@ -687,7 +687,7 @@ footer a { margin-right: 14px; }
 <p><strong>GPS STATS:</strong> Expands or collapses the live GPS readout described below.</p>
 <div class="legend-row"><span class="dot" style="background:#2583ff"></span>Current GPS position / accuracy indicator</div>
 <div class="legend-row"><span class="swatch" style="background:#00a6ff"></span>Recorded GPS track</div>
-<p>Use the <strong>GPS Track Lines</strong> checkbox in the layer menu to hide or show the line without stopping GPS recording. Interrupted tracking may appear as separate segments.</p>
+<p>Use the <strong>Private GPS Track</strong> checkbox in the layer menu to hide or show the line without stopping GPS recording. Interrupted tracking may appear as separate segments.</p>
 <div class="callout">For reliable online recording, keep the browser active and the device screen awake. Phone browsers can suspend location updates when the screen locks or the browser goes into the background. GPS requires location permission, device location services, and HTTPS. This browser-based recorder is not a substitute for a dedicated continuous-duty GPS logger.</div>
 </section>
 <section class="card">
@@ -715,7 +715,7 @@ footer a { margin-right: 14px; }
 <section class="card">
 <h3>Track storage and export</h3>
 <p>TopoTac may retain track segments in browser storage when available, but browser data is not a permanent backup. Use <kbd>SAVE GPX</kbd> to keep a separate file on your device.</p>
-<p>Saving a GPX export does not clear the recorded line. The GPS Track Lines layer checkbox controls visibility; CLEAR GPS controls deletion of the recorded track.</p>
+<p>Saving a GPX export does not clear the recorded line. The Private GPS Track layer checkbox controls visibility; CLEAR GPS controls deletion of the recorded track.</p>
 <div class="callout">A GPX export contains the recorded route geometry. Do not assume it includes every live GPS field shown in GPS STATS.</div>
 </section>
 </div>
@@ -816,7 +816,7 @@ footer a { margin-right: 14px; }
 <p>The temporary toolbar shows <strong>UNDO</strong> (remove the last vertex), <strong>FINISH</strong> (finish a line with at least two vertices), <strong>CANCEL</strong> (discard the unfinished line), and <strong>DELETE ALL LINES</strong> (remove all saved drawn lines after confirmation). DELETE ALL LINES does not discard the unfinished line or remove imported GPX tracks or marked points. A tip reminds you: <strong>Tap a finished line for Hose Lay, Line Construction, GPX export, or deletion.</strong>
 </p>
 <p>After FINISH, enter a line name and choose Orange, Red, Blue, or Black from the color dropdown, then tap <strong>SAVE LINE</strong>. The completed line is saved automatically in this browser and restored when you reopen TopoTac. Repeat to draw more lines. See the <a href="#hose-lay">Hose Lay Profile guide</a> for pressure calculations and chart interpretation.</p>
-<p>Small distance dots appear along saved lines at <strong>100-foot intervals</strong> from the starting point, following bends in the route. Every fifth dot (500 feet, 1,000 feet, etc.) is slightly larger for easier counting. The dots hide with the Drawn Lines layer and disappear when their line is deleted.<br/>The <strong>Drawn Lines</strong> checkbox in the upper-right Layers menu shows or hides completed lines without deleting them. It is checked by default.</p>
+<p>Small distance dots appear along saved lines at <strong>100-foot intervals</strong> from the starting point, following bends in the route. Every fifth dot (500 feet, 1,000 feet, etc.) is slightly larger for easier counting. The dots hide with the Private Lines layer and disappear when their line is deleted.<br/>The <strong>Private Lines</strong> checkbox in the upper-right Layers menu shows or hides completed lines without deleting them. It is checked by default.</p>
 <p><strong>Tap any finished line</strong> to see its name and length, <strong>EDIT VERTICES</strong> to adjust its shape, <strong>HOSE LAY PROFILE</strong> for terrain and pressure estimates, <strong>EXPORT GPX</strong> to download that line as a separate GPX file, or <strong>DELETE LINE</strong> to remove it. Exporting does not delete the saved line.</p>
 <h3>EDIT VERTICES — adjust a saved line</h3>
 <p>Draw and save a line first, then tap the finished line and choose <strong>EDIT VERTICES</strong>. Orange vertex handles appear at the points used to draw the line. <strong>Long-press a handle for about half a second, then drag it</strong> to reposition that point. Release to leave it at the new location. Tap <strong>DONE EDITING</strong> when finished.</p>
@@ -825,23 +825,23 @@ footer a { margin-right: 14px; }
 <p>After editing, the updated geometry is used when you open that line's profiles or export it as GPX. Editing applies to <strong>saved drawn lines</strong>, not lines still being drawn.</p>
 <div class="callout">Saved drawn lines are local to this browser and device. Clearing browser data or switching devices can lose them. Export important lines as GPX backups.</div>
 </section>
-<h2 class="section-title" id="marked-points">Marked Points</h2>
+<h2 class="section-title" id="marked-points">Private Points</h2>
 <section class="card">
 <p><strong>FEATURES → POINT:</strong> Tap FEATURES beside TOOLS and choose POINT. Choose ADD SINGLE POINT, ADD BY COORDS, SAVE AS GPX, or DELETE ALL POINTS. Tap CANCEL to close the menu. The menu is separate from the TOOLS drawer.</p>
 <p><strong>ADD SINGLE POINT:</strong> Select this option, then tap the map once to create one numbered orange marker. The menu closes when placement starts, and the FEATURES button turns red while waiting. After that single map tap, placement automatically switches off and the button returns to its normal color. To add another point, open FEATURES → POINT and select ADD SINGLE POINT again.</p>
 <p><strong>ADD BY COORDS:</strong> Opens manual coordinate entry. Enter latitude and longitude in degrees and decimal minutes (default) or decimal degrees, optionally name the point, and select PLACE POINT. West and south coordinates are negative unless W/S direction letters are used.</p>
 <p><strong>SAVE AS GPX:</strong> Downloads the currently marked points as a GPX waypoint file. It does not delete them. The resulting waypoint-only GPX file can be reopened using TOOLS → GPX FILES → OPEN GPX.</p>
-<p><strong>DELETE ALL POINTS:</strong> Removes all marked points only after confirmation. The Marked Points checkbox in the layer menu hides or shows points without deleting them.</p>
+<p><strong>DELETE ALL POINTS:</strong> Removes all marked points only after confirmation. The Private Points checkbox in the layer menu hides or shows points without deleting them.</p>
 <p><strong>Marker balloon:</strong> Tap a saved point to view its coordinates in DDM and decimal degrees, copy coordinates, rename it, or delete that point. Drag a marker to reposition it.</p>
 <p>Points are stored in this browser and restored when the map reopens as long as browser storage remains available. Clearing browser data can erase them. Marked points are separate from GPS tracks and imported GPX files.</p>
 </section>
-<h2 class="section-title" id="drawn-polygons">Drawn Polygons</h2>
+<h2 class="section-title" id="drawn-polygons">Private Polygons</h2>
 <div class="grid">
 <section class="card">
 <h3>FEATURES → POLYGON</h3>
 <p>Tap the map to place at least three corners. Enter a name, select a color and adjust fill opacity. UNDO removes the last corner; FINISH saves the area; CANCEL discards the draft. Crossing or duplicate edges are rejected.</p>
 <p>Tap a saved polygon to see its full name, acreage and perimeter. Its map label is shortened, like a marked point. EXPORT GPX saves the closed boundary as a track, not its fill or color.</p>
-<p>DELETE ALL POLYGONS removes private polygons only, after confirmation. The Drawn Polygons layer controls visibility.</p>
+<p>DELETE ALL POLYGONS removes private polygons only, after confirmation. The Private Polygons layer controls visibility.</p>
 </section>
 <section class="card">
 <h3>Edit a polygon or team line</h3><svg viewBox="0 0 220 110" role="img" aria-label="Orange corner handles and white insertion handles" style="width:100%;max-width:280px"><rect x="25" y="20" width="170" height="70" fill="#ff861c33" stroke="#ff861c" stroke-width="3"/><g fill="#ff861c" stroke="white" stroke-width="2"><circle cx="25" cy="20" r="8"/><circle cx="195" cy="20" r="8"/><circle cx="25" cy="90" r="8"/><circle cx="195" cy="90" r="8"/></g><g fill="white" stroke="#ff861c" stroke-width="2"><circle cx="110" cy="20" r="8"/><circle cx="110" cy="90" r="8"/><circle cx="25" cy="55" r="8"/><circle cx="195" cy="55" r="8"/></g><g fill="#b45309" font-size="14" text-anchor="middle"><text x="110" y="25">+</text><text x="110" y="95">+</text><text x="25" y="60">+</text><text x="195" y="60">+</text></g></svg>
