@@ -212,7 +212,7 @@ footer a { margin-right: 14px; }
 <header>
 <div class="header-inner">
 <div class="brand-line">
-<svg aria-label="Orange GPS target icon" class="brand-target" role="img" viewbox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+<svg aria-label="Orange GPS target icon" class="brand-target" role="img" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
 <circle cx="32" cy="32" fill="none" r="20" stroke="currentColor" stroke-width="3"></circle>
 <circle cx="32" cy="32" fill="none" r="10" stroke="currentColor" stroke-width="3"></circle>
 <circle cx="32" cy="32" fill="currentColor" r="3.5"></circle>
@@ -221,7 +221,8 @@ footer a { margin-right: 14px; }
 <h1 class="brand-name"><span>TOPO</span><span class="tac">TAC</span></h1>
 </div>
 <div class="brand-subtitle">TACTICAL MAPPING SYSTEM</div>
-<div class="brand-divider"></div>
+<div class="brand-divider">
+</div>
 <p class="brand-tagline">TERRAIN / INTELLIGENCE / OPERATIONS</p>
 <div class="actions">
 <a class="button primary" href="index.html">
@@ -255,61 +256,124 @@ footer a { margin-right: 14px; }
 <a href="#line-construction">Line Construction Profile — production and time estimates</a>
 <a href="#draw-lines">Draw Lines</a>
 <a href="#marked-points">Marked Points</a>
+<a href="#drawn-polygons">Drawn Polygons</a>
+<a href="#team-connect">Team Connect</a>
+<a href="#personnel-gps">Personnel GPS</a>
 <a href="#points-and-acreage-measurement">Points and acreage measurement</a>
 <a href="#coordinate-display">Coordinate display</a>
 </div>
 </nav>
 
-<p class="intro">Use the layer menu in the upper-right to control map overlays and base maps; see the current layer order below. Tap TOOLS at the upper-left to open or close the tool drawer. ADD POINT and DRAW LINE sit beside TOOLS for quick access, and each opens its own controls. Finished drawn lines offer Hose Lay and Line Construction profiles. The zoom buttons are at the lower-right; the red MIR button above them opens the Medical Incident Report. <a href="#layer-order">Layer order</a> · <a href="#marked-points">Marked Points</a> · <a href="#gpx-files">GPX Files</a> · <a href="#geopdf-import">GeoPDF Import</a> · <a href="#mir">MIR</a>.</p><h2 class="section-title" id="tools">Tools drawer and controls</h2><div class="grid"><section class="card"><h3>TOOLS drawer</h3><p>Tap <kbd>☰ TOOLS</kbd> to open the drawer, and tap the same button again to close it. The drawer stays open when you use its controls or interact with the map.</p><p>The drawer groups controls under GPS &amp; TRACKING, GPX FILES, POINTS &amp; MEASURE, and DISPLAY. MAP GUIDE and LEGEND are also accessible there. Point creation, point deletion, and marked-point GPX export are in the ADD POINT menu, not the TOOLS drawer.</p><p>Use the upper-right layer checkboxes to show or hide individual overlays, including GPS tracks and imported GPX files.</p></section><section class="card"><h3>Button colors and map controls</h3><p>TopoTac uses a black, white, and orange interface. GPS ON turns bright red with white text while tracking is active. ADD POINT turns red only while waiting for the next map tap, then returns to its normal color as soon as the point is placed. DRAW LINE turns red while line drawing is active.</p><div class="control-demo"><span class="recording">GPS ON (ACTIVE)</span><span class="recording">ADD POINT (ACTIVE)</span><span>ADD POINT MENU</span><span>GPS STATS</span></div><p>Tap a map location to update the coordinate readout; its position varies with screen size. The Situs box displays the parcel address at your GPS location when available. Use the + and − zoom controls at the lower-right.</p></section></div>
+<p class="intro">Use the layer menu in the upper-right to control map overlays and base maps; see the current layer order below. Tap TOOLS at the upper-left to open or close the tool drawer. FEATURES sits beside TOOLS and opens POINT, LINE and POLYGON controls. Finished drawn lines offer Hose Lay and Line Construction profiles. The zoom buttons are at the lower-right; the red MIR button above them opens the Medical Incident Report. <a href="#layer-order">Layer order</a> · <a href="#marked-points">Marked Points</a>
+<a href="#drawn-polygons">Drawn Polygons</a>
+<a href="#team-connect">Team Connect</a>
+<a href="#personnel-gps">Personnel GPS</a> · <a href="#gpx-files">GPX Files</a> · <a href="#geopdf-import">GeoPDF Import</a> · <a href="#mir">MIR</a>.</p>
+<h2 class="section-title" id="tools">Tools drawer and controls</h2>
+<div class="grid">
+<section class="card">
+<h3>TOOLS drawer</h3>
+<p>Tap <kbd>☰ TOOLS</kbd> to open the drawer, and tap the same button again to close it. The drawer stays open when you use its controls or interact with the map.</p>
+<p>The drawer groups controls under GPS &amp; TRACKING, GPX FILES, POINTS &amp; MEASURE, and DISPLAY. MAP GUIDE and LEGEND are also accessible there. Point creation, point deletion, and marked-point GPX export are under FEATURES → POINT, not the TOOLS drawer.</p>
+<p>Use the upper-right layer checkboxes to show or hide individual overlays, including GPS tracks and imported GPX files.</p>
+</section>
+<section class="card">
+<h3>Button colors and map controls</h3>
+<p>TopoTac uses a black, white, and orange interface. GPS ON turns bright red with white text while tracking is active. FEATURES turns red during active point placement, line drawing or polygon drawing/editing.</p>
+<div class="control-demo"><span class="recording">GPS ON (ACTIVE)</span><span class="recording">FEATURES (ACTIVE)</span><span>FEATURES MENU</span><span>GPS STATS</span>
+</div>
+<p>Tap a map location to update the coordinate readout; its position varies with screen size. The Situs box displays the parcel address at your GPS location when available. Use the + and − zoom controls at the lower-right.</p>
+</section>
+</div>
 <h2 class="section-title" id="layer-order">Layer menu reference — current order</h2>
 <section class="card">
 <p>The upper-right layer menu lists three base maps first (Street Map, Topo Map, Aerial Imagery). Below them, overlay checkboxes appear in this order:</p>
 <ol class="layer-order">
-<li><strong>GPS Track Lines</strong><span class="layer-description"> — Your own GPS recorded tracks.</span></li>
-<li><strong>Marked Points</strong><span class="layer-description"> — Points you place on the map.</span></li>
-<li><strong>Drawn Lines</strong><span class="layer-description"> — Show or hide saved lines without deleting them.</span></li>
-<li><strong>OR LiDAR</strong><span class="layer-description"> — Oregon terrain hillshade; loads at zoom 12 or higher.</span></li>
-<li><strong>GP COMMS</strong><span class="layer-description"> — Grants Pass modeled strongest-repeater radio coverage.</span></li>
-<li><strong>MFR COMMS</strong><span class="layer-description"> — Medford modeled strongest-repeater radio coverage.</span></li>
-<li><strong>OR State Roads</strong><span class="layer-description"> — ODF roads and road names; visible at zoom 12–19 when enabled.</span></li>
-<li><strong>OR TRS</strong><span class="layer-description"> — Township, range, and section boundaries.</span></li>
-<li><strong>Josephine Co Taxlots</strong><span class="layer-description"> — Josephine County parcel boundaries.</span></li>
-<li><strong>Jackson Co Taxlots</strong><span class="layer-description"> — Jackson County parcel boundaries (orange styling).</span></li>
-<li><strong>OR State Taxlots</strong><span class="layer-description"> — Statewide parcel boundaries with automatic situs-address labels at zoom 16+.</span></li>
-<li><strong>OR Public Land</strong><span class="layer-description"> — Mapped public land ownership.</span></li>
-<li><strong>Lakes/Ponds ¼ Acre+</strong><span class="layer-description"> — Mapped lakes and ponds.</span></li>
-<li><strong>OR New Fires (24Hr)</strong><span class="layer-description"> — Recently reported Oregon fires.</span></li>
-<li><strong>NGFS Detections</strong><span class="layer-description"> — NOAA satellite heat detections, enabled by default.</span></li>
-<li><strong>US Current Fires</strong><span class="layer-description"> — Current mapped fire perimeters.</span></li>
-<li><strong>OR Historical Fires</strong><span class="layer-description"> — Past Oregon fire perimeters.</span></li>
-<li><strong>OR RAWS WX</strong><span class="layer-description"> — Oregon remote weather stations with NWS observation graphs.</span></li>
-<li><strong>US Air Quality (AQI)</strong><span class="layer-description"> — EPA AirNow estimated PM2.5 AQI regions; updates while enabled.</span></li>
+<li><strong>OR LiDAR</strong><span class="layer-description"> — Oregon terrain hillshade; loads at zoom 12 or higher.</span>
+</li>
+<li><strong>GP COMMS</strong><span class="layer-description"> — Grants Pass modeled strongest-repeater radio coverage.</span>
+</li>
+<li><strong>MFR COMMS</strong><span class="layer-description"> — Medford modeled strongest-repeater radio coverage.</span>
+</li>
+<li><strong>OR State Roads</strong><span class="layer-description"> — ODF roads and road names; visible at zoom 12–19 when enabled.</span>
+</li>
+<li><strong>OR TRS</strong><span class="layer-description"> — Township, range, and section boundaries.</span>
+</li>
+<li><strong>Josephine Co Taxlots</strong><span class="layer-description"> — Josephine County parcel boundaries.</span>
+</li>
+<li><strong>Jackson Co Taxlots</strong><span class="layer-description"> — Jackson County parcel boundaries (orange styling).</span>
+</li>
+<li><strong>OR State Taxlots</strong><span class="layer-description"> — Statewide parcel boundaries with automatic situs-address labels at zoom 16+.</span>
+</li>
+<li><strong>OR Public Land</strong><span class="layer-description"> — Mapped public land ownership.</span>
+</li>
+<li><strong>Lakes/Ponds ¼ Acre+</strong><span class="layer-description"> — Mapped lakes and ponds.</span>
+</li>
+<li><strong>OR New Fires (24Hr)</strong><span class="layer-description"> — Recently reported Oregon fires.</span>
+</li>
+<li><strong>NGFS Detections</strong><span class="layer-description"> — NOAA satellite heat detections, enabled by default.</span>
+</li>
+<li><strong>US Current Fires</strong><span class="layer-description"> — Current mapped fire perimeters.</span>
+</li>
+<li><strong>OR Historical Fires</strong><span class="layer-description"> — Past Oregon fire perimeters.</span>
+</li>
+<li><strong>OR RAWS WX</strong><span class="layer-description"> — Oregon remote weather stations with NWS observation graphs.</span>
+</li>
+<li><strong>US Air Quality (AQI)</strong><span class="layer-description"> — EPA AirNow estimated PM2.5 AQI regions; updates while enabled.</span>
+</li>
+<li><strong>Drawn Lines</strong><span class="layer-description"> — Show or hide saved lines without deleting them.</span>
+</li>
+<li><strong>Marked Points</strong><span class="layer-description"> — Points you place on the map.</span>
+</li>
+<li><strong>Drawn Polygons</strong><span class="layer-description"> — Saved private areas.</span>
+</li>
+<li><strong>GPS Track Lines</strong><span class="layer-description"> — Your own GPS recorded tracks.</span>
+</li>
+<li><strong>Team Lines</strong><span class="layer-description"> — Shared lines; when connected.</span>
+</li>
+<li><strong>Team Points</strong><span class="layer-description"> — Shared points; when connected.</span>
+</li>
+<li><strong>Team Polygons</strong><span class="layer-description"> — Shared areas; when connected.</span>
+</li>
+<li><strong>Personnel Positions</strong><span class="layer-description"> — Latest team GPS reports; when connected.</span>
+</li>
 </ol>
 <p>Choose one base map at a time; check or uncheck overlays independently. Imported GPX files and saved GeoPDF maps add their own named overlay entries when loaded, so those entries may appear in addition to this default list. Long filenames may be shortened visually in the menu. The <strong>GEOPDF</strong> button in the layer menu opens the GeoPDF importer; it is not an overlay checkbox.</p>
 </section>
 <h2 class="section-title" id="geopdf-import">GEOPDF Import — local incident and terrain maps</h2>
 <div class="grid">
-<section class="card"><h3>Import a georeferenced PDF</h3>
+<section class="card">
+<h3>Import a georeferenced PDF</h3>
 <p>Open the upper-right layer menu and tap <strong>GEOPDF</strong>. In the <strong>GEOPDF IMPORT</strong> window, choose a downloaded georeferenced PDF, select a conversion quality, then tap <strong>CONVERT &amp; SAVE MAP</strong>. Wait for the conversion status to report that the map was saved.</p>
 <p>The <strong>NIFC PNW INCIDENT MAPS LINK</strong> opens an external incident-map directory. Not every PDF is a GeoPDF: maps without usable geographic reference information cannot be aligned and will be rejected.</p>
-<p><strong>TERaH</strong> (Terrain Extraction, Rendering and Handling) is the converter behind the GEOPDF feature. It processes the map in your browser and stores the resulting imagery on your device, rather than uploading the map to the TopoTac server.</p></section>
-<section class="card"><h3>Choose conversion quality</h3>
-<ul><li><strong>Standard 2×:</strong> Smaller output and less storage use.</li><li><strong>High 3× (recommended):</strong> Default balance of detail, conversion work, and storage.</li><li><strong>Ultra 4×:</strong> Larger output; use when the source map has detail worth preserving.</li></ul>
+<p><strong>TERaH</strong> (Terrain Extraction, Rendering and Handling) is the converter behind the GEOPDF feature. It processes the map in your browser and stores the resulting imagery on your device, rather than uploading the map to the TopoTac server.</p>
+</section>
+<section class="card">
+<h3>Choose conversion quality</h3>
+<ul>
+<li><strong>Standard 2×:</strong> Smaller output and less storage use.</li>
+<li><strong>High 3× (recommended):</strong> Default balance of detail, conversion work, and storage.</li>
+<li><strong>Ultra 4×:</strong> Larger output; use when the source map has detail worth preserving.</li>
+</ul>
 <p>There is no 6× option. A higher setting can preserve more detail from the original PDF but cannot invent detail that is not in the source. TopoTac's map zoom limit remains <strong>19</strong>; conversion quality and map zoom are different settings.</p>
-<p>If conversion fails at the chosen quality, TERaH may automatically retry at a lower quality. Check the final status for the actual saved quality and tile count.</p></section>
-<section class="card"><h3>Display and manage saved GeoPDF maps</h3>
+<p>If conversion fails at the chosen quality, TERaH may automatically retry at a lower quality. Check the final status for the actual saved quality and tile count.</p>
+</section>
+<section class="card">
+<h3>Display and manage saved GeoPDF maps</h3>
 <p>After conversion, the saved map is available as a named <strong>GeoPDF:</strong> overlay in the layer menu. Check or uncheck it to show or hide the map. Open <strong>GEOPDF</strong> again to see saved maps, tap <strong>ZOOM</strong> to move the map to its coverage area, or <strong>DELETE</strong> to remove a saved map and its local tiles.</p>
-<p>The importer supports up to <strong>3 saved maps</strong> and a total of <strong>500 MB</strong> of saved GeoPDF tile data. Your browser or device may impose a lower storage limit. Delete an unneeded map before importing another if a limit is reached.</p></section>
-<section class="card"><h3>Field-use cautions</h3>
+<p>The importer supports up to <strong>3 saved maps</strong> and a total of <strong>500 MB</strong> of saved GeoPDF tile data. Your browser or device may impose a lower storage limit. Delete an unneeded map before importing another if a limit is reached.</p>
+</section>
+<section class="card">
+<h3>Field-use cautions</h3>
 <p>Saved GeoPDF imagery is kept in this browser's local website storage. Clearing site data, using another browser or device, or some storage-cleanup actions can remove it. Keep the original downloaded GeoPDF as a backup.</p>
 <p>Conversion uses browser PDF libraries that may require internet access to load when first opened. Once saved, GeoPDF tiles are read locally, but other TopoTac base maps and live overlays may still require connectivity.</p>
-<div class="callout"><strong>Verify alignment before operational use.</strong> Compare roads, terrain features, and known locations against trusted map data. A successful import does not guarantee that the source map is current or perfectly georeferenced.</div></section>
+<div class="callout"><strong>Verify alignment before operational use.</strong> Compare roads, terrain features, and known locations against trusted map data. A successful import does not guarantee that the source map is current or perfectly georeferenced.</div>
+</section>
 </div>
 <h2 class="section-title" id="layers">Base maps and terrain</h2>
 <div class="grid">
 <section class="card">
 <div class="art">
-<svg aria-label="Road map illustration" role="img" viewbox="0 0 100 70">
+<svg aria-label="Road map illustration" role="img" viewBox="0 0 100 70">
 <rect fill="#e8e8d7" height="70" rx="8" width="100"></rect>
 <path d="M-5 55 L35 30 57 40 105 8" fill="none" stroke="#b3c4a8" stroke-width="15"></path>
 <path d="M-5 55 L35 30 57 40 105 8" fill="none" stroke="#fff" stroke-width="9"></path>
@@ -326,7 +390,7 @@ footer a { margin-right: 14px; }
     </section>
 <section class="card">
 <div class="art">
-<svg aria-label="Topographic terrain illustration" role="img" viewbox="0 0 100 70">
+<svg aria-label="Topographic terrain illustration" role="img" viewBox="0 0 100 70">
 <rect fill="#d8e5c4" height="70" rx="8" width="100"></rect>
 <path d="M-8 48 Q15 8 38 38 T78 25 T110 12" fill="none" stroke="#8fae7d" stroke-width="2"></path>
 <path d="M-8 57 Q15 17 38 47 T78 34 T110 21" fill="none" stroke="#8fae7d" stroke-width="2"></path>
@@ -344,7 +408,7 @@ footer a { margin-right: 14px; }
     </section>
 <section class="card">
 <div class="art">
-<svg aria-label="Aerial imagery illustration" role="img" viewbox="0 0 100 70">
+<svg aria-label="Aerial imagery illustration" role="img" viewBox="0 0 100 70">
 <rect fill="#496c50" height="70" rx="8" width="100"></rect>
 <path d="M-8 12 L38 0 62 70 18 70Z" fill="#71906a"></path>
 <path d="M60 -5 L48 30 100 48" fill="none" stroke="#b8b7a1" stroke-width="9"></path>
@@ -363,13 +427,13 @@ footer a { margin-right: 14px; }
     </section>
 <section class="card">
 <div class="art">
-<svg aria-label="Hillshade terrain illustration" role="img" viewbox="0 0 100 70">
+<svg aria-label="Hillshade terrain illustration" role="img" viewBox="0 0 100 70">
 <defs>
-<lineargradient id="shade" x1="0" x2="1" y1="0" y2="1">
+<linearGradient id="shade" x1="0" x2="1" y1="0" y2="1">
 <stop offset="0" stop-color="#f2f0df"></stop>
 <stop offset=".48" stop-color="#a4ad9b"></stop>
 <stop offset="1" stop-color="#555f57"></stop>
-</lineargradient>
+</linearGradient>
 </defs>
 <rect fill="url(#shade)" height="70" rx="8" width="100"></rect>
 <path d="M-5 54 Q25 5 48 38 T105 12" fill="none" stroke="#e6e5d6" stroke-width="2"></path>
@@ -382,7 +446,7 @@ footer a { margin-right: 14px; }
 </div>
 </div>
       LiDAR hillshade emphasizes landform and terrain shape. Use the
-      <strong>LiDaR opacity</strong> slider to adjust its visibility
+      <strong>LiDAR opacity</strong> slider to adjust its visibility
       over the selected base map. When OR LiDAR is enabled, the hillshade loads only at <strong>zoom 12 or higher</strong>. Below zoom 12 it is hidden to avoid unnecessary statewide image requests; zooming back in restores it automatically.
       <div class="callout">
         A hillshade is a shaded terrain visualization; it is not
@@ -394,7 +458,7 @@ footer a { margin-right: 14px; }
 <div class="grid">
 <section class="card">
 <div class="art">
-<svg aria-label="Township and section grid" role="img" viewbox="0 0 100 70">
+<svg aria-label="Township and section grid" role="img" viewBox="0 0 100 70">
 <rect fill="#e5e6df" height="70" rx="8" width="100"></rect>
 <g fill="none" stroke="#555d58" stroke-width="1.5">
 <path d="M8 8 H92 V62 H8 Z M36 8 V62 M64 8 V62 M8 35 H92"></path>
@@ -416,7 +480,7 @@ footer a { margin-right: 14px; }
     </section>
 <section class="card">
 <div class="art">
-<svg aria-label="Public land ownership illustration" role="img" viewbox="0 0 100 70">
+<svg aria-label="Public land ownership illustration" role="img" viewBox="0 0 100 70">
 <rect fill="#dbe6d4" height="70" rx="8" width="100"></rect>
 <path d="M8 10 H52 V37 H28 V62 H8 Z" fill="#82b68a" stroke="#426d4d" stroke-width="2"></path>
 <path d="M55 9 H91 V39 H55 Z" fill="#dfc18c" stroke="#90774e" stroke-width="2"></path>
@@ -435,7 +499,7 @@ footer a { margin-right: 14px; }
     </section>
 <section class="card">
 <div class="art">
-<svg aria-label="Blue lake illustration" role="img" viewbox="0 0 100 70">
+<svg aria-label="Blue lake illustration" role="img" viewBox="0 0 100 70">
 <rect fill="#dbe4d0" height="70" rx="8" width="100"></rect>
 <path d="M14 13 Q35 1 48 17 T85 16 L92 37 Q72 48 55 39 T19 47Z" fill="#42a5f5" stroke="#1769d2" stroke-width="2"></path>
 <path d="M26 24 Q40 15 51 25 T79 25" fill="none" stroke="#bfe7ff" stroke-width="2"></path>
@@ -452,19 +516,30 @@ footer a { margin-right: 14px; }
     </section>
 </div>
 <h2 class="section-title" id="odf-statewide-roads">ODF Statewide Roads</h2>
-<section class="card"><h3>Road network and labels</h3>
+<section class="card">
+<h3>Road network and labels</h3>
 <p>Enable <strong>ODF Statewide Roads</strong> in the upper-right layer menu. Roads and road names from the Oregon Department of Forestry transportation map service appear at <strong>zoom 12 and closer</strong> (through zoom 19). The checkbox can stay on while zoomed farther out; the roads automatically disappear below zoom 12 and return when you zoom back in.</p>
-<p>The overlay is drawn above the thematic map layers for readability. Roads shown on the map are not proof of public access, current road conditions, or passability for emergency vehicles.</p></section>
+<p>The overlay is drawn above the thematic map layers for readability. Roads shown on the map are not proof of public access, current road conditions, or passability for emergency vehicles.</p>
+</section>
 <h2 class="section-title" id="address-search">Address search</h2>
-<section class="card"><h3>Find an address</h3>
-<p>Open <strong>TOOLS</strong> and choose <strong>FIND ADDRESS</strong>. Enter an address or place and press <strong>GO</strong>. TopoTac searches Esri World Geocoding across the United States and only places a target when a reasonably strong match is returned (score 85 or higher). If multiple results have similar scores, choose the correct address from the displayed options. Include city, state and ZIP code for best results. The map centers at zoom 17 and shows a purple crosshair target with a popup containing the returned address, match type, score and coordinates. A new successful search replaces the previous target; reloading the page clears it. Results use Esri World Geocoding through the public geocode.arcgis.com endpoint, so internet access and continued service availability are required. Confirm the location before operational use.</p><p>The purple address target is different from orange marked points and does not save a permanent point. It requires internet access and may not identify an exact building entrance.</p></section>
+<section class="card">
+<h3>Find an address</h3>
+<p>Open <strong>TOOLS</strong> and choose <strong>FIND ADDRESS</strong>. Enter an address or place and press <strong>GO</strong>. TopoTac searches Esri World Geocoding across the United States and only places a target when a reasonably strong match is returned (score 85 or higher). If multiple results have similar scores, choose the correct address from the displayed options. Include city, state and ZIP code for best results. The map centers at zoom 17 and shows a purple crosshair target with a popup containing the returned address, match type, score and coordinates. A new successful search replaces the previous target; reloading the page clears it. Results use Esri World Geocoding through the public geocode.arcgis.com endpoint, so internet access and continued service availability are required. Confirm the location before operational use.</p>
+<p>The purple address target is different from orange marked points and does not save a permanent point. It requires internet access and may not identify an exact building entrance.</p>
+</section>
 <h2 class="section-title" id="tax-lots-and-parcel-addresses">Tax lots and parcel addresses</h2>
-<div class="grid"><section class="card"><h3>County parcel layers</h3>
+<div class="grid">
+<section class="card">
+<h3>County parcel layers</h3>
 <p><strong>Josephine Co Taxlots</strong> and <strong>Jackson Co Taxlots</strong> retain their separate county parcel layers and clickable parcel details. <strong>OR State Taxlots</strong> displays parcel boundaries statewide, including both counties, with <strong>automatic situs-address labels at zoom 16 and higher</strong> where the source provides an address. No manual county selection is needed; the map chooses the relevant county label layers as you pan. Statewide parcel outlines are black. If county and statewide layers are enabled together, boundaries may overlap.</p>
 <p>Parcel boundaries display for the visible map area at zoom 14 or higher. With a <strong>county taxlot layer</strong> enabled, click a parcel for the owner, situs address, mailing address, taxlot identifier, acreage and other attributes when reported by that county service. <strong>Statewide taxlots are display-only:</strong> addresses are printed directly on the map at zoom 16+, without a statewide parcel-information popup. Some parcels have no situs address in the source data and therefore have no label.</p>
-</section><section class="card"><h3>GPS Situs Address</h3>
+</section>
+<section class="card">
+<h3>GPS Situs Address</h3>
 <p>The floating Situs box identifies the parcel at the current GPS position, whether or not any parcel boundary layer is enabled. When GPS is switched off it shows <strong>Situs: GPS off</strong>; the last address is not retained.</p>
-<p>GPS situs checks are limited for small movements and short time intervals. Parcel addresses are reference information only, not a legal survey or proof of ownership or access.</p></section></div>
+<p>GPS situs checks are limited for small movements and short time intervals. Parcel addresses are reference information only, not a legal survey or proof of ownership or access.</p>
+</section>
+</div>
 <h2 class="section-title" id="fire-and-weather-overlays">Fire and weather overlays</h2>
 <div class="grid">
 <section class="card">
@@ -504,14 +579,15 @@ footer a { margin-right: 14px; }
 <section class="card">
 <h3>OR RAWS WX</h3>
 <div class="art">
-<svg aria-label="Weather station marker" role="img" viewbox="0 0 100 70">
+<svg aria-label="Weather station marker" role="img" viewBox="0 0 100 70">
 <rect fill="#e4e9e5" height="70" rx="8" width="100"></rect>
 <circle cx="50" cy="35" fill="#087f8c" opacity=".18" r="20"></circle>
 <rect fill="#008cff" height="20" stroke="white" stroke-width="3" width="20" x="40" y="25"></rect>
 <path d="M50 6 V17 M50 53 V64 M21 35 H32 M68 35 H79" stroke="#087f8c" stroke-width="2"></path>
 </svg>
 <p>Active RAWS weather stations throughout Oregon (the current query is statewide).</p>
-</div><div class="legend-row"><span class="raws-square"></span>RAWS weather station — blue square, white border</div>Blue square station markers with a white border include a temperature label when available. Click a station for reported temperature, humidity, wind, rainfall, elevation, observation time, and a <strong>Detailed station weather (NWS)</strong> link. The link opens the National Weather Service time-series graphs for that station when a compatible station identifier is available; otherwise the original detailed-weather link may be used.<div class="callout">
+</div>
+<div class="legend-row"><span class="raws-square"></span>RAWS weather station — blue square, white border</div>Blue square station markers with a white border include a temperature label when available. Click a station for reported temperature, humidity, wind, rainfall, elevation, observation time, and a <strong>Detailed station weather (NWS)</strong> link. The link opens the National Weather Service time-series graphs for that station when a compatible station identifier is available; otherwise the original detailed-weather link may be used.<div class="callout">
         Weather values depend on the station's latest returned observation.
         Missing or stale readings may occur.
       </div>
@@ -519,61 +595,130 @@ footer a { margin-right: 14px; }
 </div>
 <h2 class="section-title" id="ngfs-detections">NGFS Detections — satellite heat detection</h2>
 <div class="grid">
-<section class="card"><h3>Rapid detection and coverage</h3>
+<section class="card">
+<h3>Rapid detection and coverage</h3>
 <p>NOAA's Next Generation Fire System (NGFS) uses infrared observations from GOES-18 (GOES-West) to identify and track heat sources. The satellite observes the continental United States approximately every five minutes, day and night. Processing and publication can add delay.</p>
 <p>NGFS Detections is enabled by default. It requests the visible map area from the western CONUS feed, not just Oregon, at all zoom levels. TopoTac requests the last 24 hours and retains the newest observation of each identical pixel footprint. All reported classifications are included.</p>
-<p>The satellite is geostationary, approximately 22,236 miles above the equator. Its nominal 2 km infrared pixels become larger and skewed over Oregon because of the viewing angle.</p></section>
-<section class="card"><h3>Polygon colors — last detection</h3>
+<p>The satellite is geostationary, approximately 22,236 miles above the equator. Its nominal 2 km infrared pixels become larger and skewed over Oregon because of the viewing angle.</p>
+</section>
+<section class="card">
+<h3>Polygon colors — last detection</h3>
 <div class="legend-row"><span class="swatch" style="border:2px solid #ff2525;background:#ff252533;transform:skewX(-15deg)"></span>Under 15 minutes</div>
 <div class="legend-row"><span class="swatch" style="border:2px solid #ff8500;background:#ff850033;transform:skewX(-15deg)"></span>15 to under 60 minutes</div>
 <div class="legend-row"><span class="swatch" style="border:2px solid #d6b500;background:#d6b50033;transform:skewX(-15deg)"></span>1 to under 3 hours</div>
 <div class="legend-row"><span class="swatch" style="border:2px solid #888888;background:#88888833;transform:skewX(-15deg)"></span>3–24 hours</div>
-<p>Colors indicate time since the last observation, not fire intensity or incident type. Adjacent polygons are separate satellite pixels.</p></section>
-<section class="card"><h3>Popup classification dot</h3>
+<p>Colors indicate time since the last observation, not fire intensity or incident type. Adjacent polygons are separate satellite pixels.</p>
+</section>
+<section class="card">
+<h3>Popup classification dot</h3>
 <div class="legend-row"><span class="dot" style="background:#d62828"></span>Possible wildland fire / known wildfire</div>
 <div class="legend-row"><span class="dot" style="background:#2e9d50"></span>Known prescribed fire (RX)</div>
 <div class="legend-row"><span class="dot" style="background:#f28c00"></span>Incident complex (CX)</div>
 <div class="legend-row"><span class="dot" style="background:#9333ea"></span>Volcano</div>
 <div class="legend-row"><span class="dot" style="background:#64748b"></span>Other / unknown classification</div>
-<p>Tap a footprint to see its classification. Known incident types are shown when recognized from the feed; a possible wildfire is not a confirmed incident.</p></section>
-<section class="card"><h3>Reading the detection balloon</h3><ul>
+<p>Tap a footprint to see its classification. Known incident types are shown when recognized from the feed; a possible wildfire is not a confirmed incident.</p>
+</section>
+<section class="card">
+<h3>Reading the detection balloon</h3>
+<ul>
 <li><strong>Last detected:</strong> Most recent observation of that pixel, in local time.</li>
 <li><strong>First detected:</strong> Start of the tracked event, when available; not necessarily the ignition time or first observation of this pixel.</li>
 <li><strong>Confidence:</strong> NOAA's reported detection confidence.</li>
 <li><strong>Pixel FRP:</strong> Fire radiative power in megawatts; not acreage or fireline intensity.</li>
 <li><strong>Known incident:</strong> Name when supplied.</li>
-<li><strong>Fuel composition:</strong> Three dominant reported fuel categories, with model descriptions where recognized; remaining percentages grouped as Other. These describe the pixel, not just burning vegetation.</li></ul></section>
-<section class="card"><h3>Refresh and connection status</h3><p>TopoTac refreshes every five minutes while the page is visible and the layer is enabled, and after map movement. Requests have a 45-second timeout and a 30-page limit (up to 1,000 records requested per page). Large regional views may exceed these limits.</p><p>If a refresh fails, previous detections remain visible with an NGFS stale warning; if no data has loaded, NGFS unavailable is shown. Check timestamps and zoom into the area of interest if necessary.</p></section>
-<section class="card"><h3>Operational limitations</h3><div class="callout"><strong>Detection footprint, not fire perimeter.</strong> A polygon is the satellite's observation area, not the burned area or precise ignition location. Clouds, smoke, terrain, small or cool fires and sensor limitations can prevent detection. No detection does not mean no fire.</div><p>Use NGFS for early situational awareness alongside dispatch information, IRWIN incident markers, mapped perimeters and field verification. Do not rely on satellite detections alone for tactical safety decisions.</p><p>Source: <a href="https://fire.data.nesdis.noaa.gov/map/">NOAA NGFS</a>.</p></section>
+<li><strong>Fuel composition:</strong> Three dominant reported fuel categories, with model descriptions where recognized; remaining percentages grouped as Other. These describe the pixel, not just burning vegetation.</li>
+</ul>
+</section>
+<section class="card">
+<h3>Refresh and connection status</h3>
+<p>TopoTac refreshes every five minutes while the page is visible and the layer is enabled, and after map movement. Requests have a 45-second timeout and a 30-page limit (up to 1,000 records requested per page). Large regional views may exceed these limits.</p>
+<p>If a refresh fails, previous detections remain visible with an NGFS stale warning; if no data has loaded, NGFS unavailable is shown. Check timestamps and zoom into the area of interest if necessary.</p>
+</section>
+<section class="card">
+<h3>Operational limitations</h3>
+<div class="callout"><strong>Detection footprint, not fire perimeter.</strong> A polygon is the satellite's observation area, not the burned area or precise ignition location. Clouds, smoke, terrain, small or cool fires and sensor limitations can prevent detection. No detection does not mean no fire.</div>
+<p>Use NGFS for early situational awareness alongside dispatch information, IRWIN incident markers, mapped perimeters and field verification. Do not rely on satellite detections alone for tactical safety decisions.</p>
+<p>Source: <a href="https://fire.data.nesdis.noaa.gov/map/">NOAA NGFS</a>.</p>
+</section>
 </div>
 <h2 class="section-title" id="radio-comms">Radio coverage — GP &amp; MFR COMMS</h2>
 <p><strong>Radio coverage model:</strong> All seven repeaters are modeled at 50 W transmitter power and 10 m antenna height, with a minimum displayed signal level of −116 dBm. The maps predict repeater-to-portable signal strength, not guaranteed two-way communication. Actual coverage may vary with terrain, antenna placement, interference, and portable radio performance.</p>
 <div class="grid">
-<section class="card"><h3>GP COMMS — Grants Pass</h3>
+<section class="card">
+<h3>GP COMMS — Grants Pass</h3>
 <p>Enable <strong>GP COMMS</strong> in the upper-right Layers menu. The colored overlay identifies the repeater with the strongest predicted signal at each covered location.</p>
 <div class="legend-row"><span class="swatch" style="background:#ff0000"></span><strong>Sexton</strong> — red</div>
 <div class="legend-row"><span class="swatch" style="background:#0066ff"></span><strong>Isabelle</strong> — blue</div>
 <div class="legend-row"><span class="swatch" style="background:#00a000"></span><strong>Grayback</strong> — green</div>
-<p>Tap the map within the GP coverage area while the layer is enabled to view the strongest modeled repeater, predicted signal in <strong>dBm</strong>, and illustrative signal bars. GP's map lookup cutoff is <strong>−116 dBm</strong>.</p></section>
-<section class="card"><h3>MFR COMMS — Medford</h3>
+<p>Tap the map within the GP coverage area while the layer is enabled to view the strongest modeled repeater, predicted signal in <strong>dBm</strong>, and illustrative signal bars. GP's map lookup cutoff is <strong>−116 dBm</strong>.</p>
+</section>
+<section class="card">
+<h3>MFR COMMS — Medford</h3>
 <p>Enable <strong>MFR COMMS</strong> independently from GP. The overlay identifies the strongest modeled repeater across the Medford radio study area.</p>
 <div class="legend-row"><span class="swatch" style="background:#ff0000"></span><strong>Roxy</strong> — red</div>
 <div class="legend-row"><span class="swatch" style="background:#00cc00"></span><strong>Flounce</strong> — green</div>
 <div class="legend-row"><span class="swatch" style="background:#0066ff"></span><strong>Soda</strong> — blue</div>
 <div class="legend-row"><span class="swatch" style="background:#ff9900"></span><strong>TBOX</strong> — orange</div>
-<p>Tap the map within the MFR coverage area while enabled to view the strongest modeled repeater, predicted <strong>dBm</strong>, and illustrative signal bars. MFR's cutoff is <strong>−116 dBm</strong>, matching GP.</p></section>
+<p>Tap the map within the MFR coverage area while enabled to view the strongest modeled repeater, predicted <strong>dBm</strong>, and illustrative signal bars. MFR's cutoff is <strong>−116 dBm</strong>, matching GP.</p>
+</section>
 </div>
-<section class="card"><h3>Reading the radio coverage — common −116 dBm cutoff</h3>
+<section class="card">
+<h3>Reading the radio coverage — common −116 dBm cutoff</h3>
 <p>Both offices display modeled coverage only at <strong>−116 dBm or stronger</strong>; areas below this threshold are transparent and the map lookup reports no predicted coverage. Each color represents the <strong>strongest predicted repeater</strong> at that location, not a signal-strength category. A colored area does not mean the signal is strong everywhere within it. More negative dBm readings represent weaker predicted signals; for example, −110 dBm is weaker than −90 dBm.</p>
 <p>Check or uncheck GP COMMS and MFR COMMS separately. Both can be enabled, but their colored overlays overlap geographically. <strong>When both are enabled in an overlapping area, MFR takes priority for map-click identification.</strong> Disable MFR to inspect GP there.</p>
 <div class="callout"><strong>Planning estimate only:</strong> Coverage comes from Radio Mobile terrain-based modeling, not real-time measurements. Antenna installation, vegetation, structures, interference, equipment and field conditions can change actual performance. Signal bars are illustrative, not calibrated receiver readings. Never rely on this overlay alone for emergency communications decisions.</div>
 </section>
 <h2 class="section-title" id="us-air-quality-aqi">US Air Quality (AQI)</h2>
-<section class="card"><h3>Estimated PM2.5 air quality</h3>
+<section class="card">
+<h3>Estimated PM2.5 air quality</h3>
 <p>Enable <strong>US Air Quality (AQI)</strong> in the layer menu to view estimated EPA AirNow PM2.5 AQI regions. The overlay is refreshed approximately hourly while enabled and reloads for the visible map area as needed. Colors follow AQI categories: green (good), yellow (moderate), orange (unhealthy for sensitive groups), red (unhealthy), purple (very unhealthy), and maroon (hazardous).</p>
-<p>AQI regions are estimates, not live smoke boundaries or direct measurements of on-scene exposure. Data can be delayed or unavailable.</p></section>
+<p>AQI regions are estimates, not live smoke boundaries or direct measurements of on-scene exposure. Data can be delayed or unavailable.</p>
+</section>
 <h2 class="section-title" id="gps-recording-and-gpx-tools">GPS, recording, and GPX tools</h2>
-<div class="grid"><section class="card"><h3>GPS &amp; TRACKING</h3><p class="small-note">SCREEN MUST STAY ON TO RECORD</p><div class="control-demo"><span class="recording">GPS ON (ACTIVE)</span><span>CLEAR GPS</span><span>SAVE GPX</span><span>GPS STATS</span></div><p><strong>GPS ON:</strong> Requests browser location permission, shows your position and records the route as GPS fixes arrive. The button turns bright red while active; turn GPS off to stop updates. The map centers on the first reported position.</p><p><strong>CLEAR GPS:</strong> Clears recorded GPS track segments without switching GPS positioning off.</p><p><strong>SAVE GPX:</strong> Downloads the recorded GPS track as a GPX file. It does not stop recording or clear the current track. Save a copy before clearing browser data.</p><p><strong>GPS STATS:</strong> Expands or collapses the live GPS readout described below.</p><div class="legend-row"><span class="dot" style="background:#2583ff"></span>Current GPS position / accuracy indicator</div><div class="legend-row"><span class="swatch" style="background:#00a6ff"></span>Recorded GPS track</div><p>Use the <strong>GPS Track Lines</strong> checkbox in the layer menu to hide or show the line without stopping GPS recording. Interrupted tracking may appear as separate segments.</p><div class="callout">For reliable online recording, keep the browser active and the device screen awake. Phone browsers can suspend location updates when the screen locks or the browser goes into the background. GPS requires location permission, device location services, and HTTPS. This browser-based recorder is not a substitute for a dedicated continuous-duty GPS logger.</div></section><section class="card"><h3>GPS STATS — field readout</h3><p>Tap <kbd>GPS STATS</kbd> to view the current position and track statistics. The top heading reads <strong>CURRENT POSITION (When GPS is on)</strong>.</p><ul><li><strong>DD:</strong> Decimal degrees, such as <kbd>42.436800, -123.140000</kbd>.</li><li><strong>DDM:</strong> Degrees and decimal minutes, such as <kbd>42° 26.2080' N / 123° 08.4000' W</kbd>.</li><li><strong>DMS:</strong> Degrees, minutes, and seconds.</li><li><strong>GPS fix:</strong> Reported accuracy in meters, speed in mph, and heading in degrees when the browser provides them.</li><li><strong>Recorded track:</strong> Total distance in miles and kilometers, number of points, and session elapsed time.</li></ul><p>Missing GPS values display as unavailable. Track distance is calculated from recorded positions and can vary with GPS accuracy. This panel shows current coordinates only when a position fix is available.</p></section><section class="card"><h3 id="gpx-files">GPX FILES — OPEN GPX / CLEAR GPX</h3><p>In TOOLS → GPX FILES, tap OPEN GPX to import one or more GPX files stored on your device. GPX files containing tracks, routes, waypoints only, or a combination are supported. Each imported file receives a separate checkbox in the layer menu.</p><ul><li>Tracks and routes appear as lines; imported waypoints appear as points. GPX files with only waypoints are accepted.</li><li>The map adjusts to the imported GPX content when an extent is available.</li><li>Tap <kbd>CLEAR GPX</kbd> to remove imported GPX layers. This does not erase the GPX files on your device.</li><li>Imported GPX files are read locally by the browser; the import function does not upload them to the map server.</li></ul></section><section class="card"><h3>Track storage and export</h3><p>TopoTac may retain track segments in browser storage when available, but browser data is not a permanent backup. Use <kbd>SAVE GPX</kbd> to keep a separate file on your device.</p><p>Saving a GPX export does not clear the recorded line. The GPS Track Lines layer checkbox controls visibility; CLEAR GPS controls deletion of the recorded track.</p><div class="callout">A GPX export contains the recorded route geometry. Do not assume it includes every live GPS field shown in GPS STATS.</div></section></div>
+<div class="grid">
+<section class="card">
+<h3>GPS &amp; TRACKING</h3>
+<p class="small-note">SCREEN MUST STAY ON TO RECORD</p>
+<div class="control-demo"><span class="recording">GPS ON (ACTIVE)</span><span>CLEAR GPS</span><span>SAVE GPX</span><span>GPS STATS</span>
+</div>
+<p><strong>GPS ON:</strong> Requests browser location permission, shows your position and records the route as GPS fixes arrive. The button turns bright red while active; turn GPS off to stop updates. The map centers on the first reported position.</p>
+<p><strong>CLEAR GPS:</strong> Clears recorded GPS track segments without switching GPS positioning off.</p>
+<p><strong>SAVE GPX:</strong> Downloads the recorded GPS track as a GPX file. It does not stop recording or clear the current track. Save a copy before clearing browser data.</p>
+<p><strong>GPS STATS:</strong> Expands or collapses the live GPS readout described below.</p>
+<div class="legend-row"><span class="dot" style="background:#2583ff"></span>Current GPS position / accuracy indicator</div>
+<div class="legend-row"><span class="swatch" style="background:#00a6ff"></span>Recorded GPS track</div>
+<p>Use the <strong>GPS Track Lines</strong> checkbox in the layer menu to hide or show the line without stopping GPS recording. Interrupted tracking may appear as separate segments.</p>
+<div class="callout">For reliable online recording, keep the browser active and the device screen awake. Phone browsers can suspend location updates when the screen locks or the browser goes into the background. GPS requires location permission, device location services, and HTTPS. This browser-based recorder is not a substitute for a dedicated continuous-duty GPS logger.</div>
+</section>
+<section class="card">
+<h3>GPS STATS — field readout</h3>
+<p>Tap <kbd>GPS STATS</kbd> to view the current position and track statistics. The top heading reads <strong>CURRENT POSITION (When GPS is on)</strong>.</p>
+<ul>
+<li><strong>DD:</strong> Decimal degrees, such as <kbd>42.436800, -123.140000</kbd>.</li>
+<li><strong>DDM:</strong> Degrees and decimal minutes, such as <kbd>42° 26.2080' N / 123° 08.4000' W</kbd>.</li>
+<li><strong>DMS:</strong> Degrees, minutes, and seconds.</li>
+<li><strong>GPS fix:</strong> Reported accuracy in meters and heading in degrees when the browser provides them.</li>
+<li><strong>Recorded track:</strong> Total distance in miles and kilometers, number of points, and session elapsed time.</li>
+</ul>
+<p>Missing GPS values display as unavailable. Track distance is calculated from recorded positions and can vary with GPS accuracy. This panel shows current coordinates only when a position fix is available.</p>
+</section>
+<section class="card">
+<h3 id="gpx-files">GPX FILES — OPEN GPX / CLEAR GPX</h3>
+<p>In TOOLS → GPX FILES, tap OPEN GPX to import one or more GPX files stored on your device. GPX files containing tracks, routes, waypoints only, or a combination are supported. Each imported file receives a separate checkbox in the layer menu.</p>
+<ul>
+<li>Tracks and routes appear as lines; imported waypoints appear as points. GPX files with only waypoints are accepted.</li>
+<li>The map adjusts to the imported GPX content when an extent is available.</li>
+<li>Tap <kbd>CLEAR GPX</kbd> to remove imported GPX layers. This does not erase the GPX files on your device.</li>
+<li>Imported GPX files are read locally by the browser; the import function does not upload them to the map server.</li>
+</ul>
+</section>
+<section class="card">
+<h3>Track storage and export</h3>
+<p>TopoTac may retain track segments in browser storage when available, but browser data is not a permanent backup. Use <kbd>SAVE GPX</kbd> to keep a separate file on your device.</p>
+<p>Saving a GPX export does not clear the recorded line. The GPS Track Lines layer checkbox controls visibility; CLEAR GPS controls deletion of the recorded track.</p>
+<div class="callout">A GPX export contains the recorded route geometry. Do not assume it includes every live GPS field shown in GPS STATS.</div>
+</section>
+</div>
 <h2 class="section-title" id="how-map-data-is-loaded">How map data is loaded</h2>
 <section class="card">
 <p><strong>Visible-area requests:</strong> Base maps request tiles around the current view. OR LiDAR, ODF Statewide Roads, OR Public Land, OR TRS, and the three taxlot layers request images for the visible extent. LiDAR and ODF roads are shown only at zoom 12–19 when checked. Taxlot boundaries display at zoom 14 or higher; statewide situs-address labels appear at zoom 16 or higher. US Current Fires and Lakes/Ponds ¼ Acre+ query the visible area at zoom 9 or higher; their source services are not restricted to Oregon.</p>
@@ -584,32 +729,43 @@ footer a { margin-right: 14px; }
 </section>
 <h2 class="section-title" id="hose-lay">Hose Lay Profile — pressure and available flow</h2>
 <div class="grid">
-<section class="card"><h3>Open and calculate a hose lay</h3>
-<p>Use <strong>DRAW LINE</strong> to trace a proposed hose route. Tap <strong>FINISH</strong>, name and save the line, then tap the finished line and select <strong>HOSE LAY PROFILE</strong>.</p>
+<section class="card">
+<h3>Open and calculate a hose lay</h3>
+<p>Use <strong>FEATURES → LINE</strong> to trace a proposed hose route. Tap <strong>FINISH</strong>, name and save the line, then tap the finished line and select <strong>HOSE LAY PROFILE</strong>.</p>
 <p>TopoTac retrieves terrain elevations and automatically recommends the lowest modeled <strong>Pump Flowing PSI</strong> that supports at least <strong>10 GPM @ 30 PSI at every gated wye</strong>. The most demanding wye governs the AUTO recommendation; it may not be the final wye.</p>
 <p>Enter a different <strong>Pump Flowing PSI</strong> or <strong>Pump Shutoff PSI</strong> and tap <strong>CALCULATE</strong> to use MANUAL mode. Entering either pressure estimates the other using the MARK-3 reference model at 10 GPM. Flowing pressure accepts <strong>25–380 PSI</strong>; the initial field shows 125 PSI before AUTO runs. Shutoff pressure is a modeled estimate, not a measured setting.</p>
 <p>If AUTO cannot meet the 10 GPM target at every wye, it selects the highest modeled MARK-3 pressure still supporting 10 GPM (approximately <strong>346 PSI</strong>) and displays <strong>TARGET NOT MET</strong>. The dashboard reports the first wye below minimum flow; when all pass, it identifies the lowest-flow wye.</p>
 <p>Hose length snaps to complete 100-ft lengths: <strong>50 ft or less rounds down</strong>; more than 50 ft rounds up (723′ becomes 700′; 762′ becomes 800′). When rounding up, the last hose extends along the final drawn segment. Hose lays must be <strong>100–10,000 ft</strong> after snapping.</p>
 <p>Select <strong>DOGAMI (Oregon)</strong> for Oregon LiDAR elevation data or <strong>USGS 3DEP (nationwide)</strong>. Outside Oregon, USGS is selected automatically. All terrain samples, wyes, and pressure calculations use <strong>100-ft stations</strong>. Wait for the loading status to finish.</p>
-<div class="callout"><strong>Internet required for elevation retrieval.</strong> If DOGAMI is unavailable, try USGS 3DEP. Missing terrain data may prevent a reliable profile.</div></section>
-<section class="card"><h3>Reading the chart</h3>
+<div class="callout"><strong>Internet required for elevation retrieval.</strong> If DOGAMI is unavailable, try USGS 3DEP. Missing terrain data may prevent a reliable profile.</div>
+</section>
+<section class="card">
+<h3>Reading the chart</h3>
 <p><strong>S = Static Pressure:</strong> Estimated no-flow pressure at the wye, including elevation changes. Negative values indicate pressure below zero (<strong>S:-12P</strong>).</p>
 <p><strong>AF = Available Flow:</strong> Estimated flow at the wye while maintaining 30 PSI (<strong>AF:5G@30P</strong>). Below 10 GPM appears red. Each wye is evaluated independently using the MARK-3 pump curve.</p>
 <p><strong>SL = Slope:</strong> Grade between wyes. Positive is uphill; negative is downhill (<strong>SL:-45%</strong>).</p>
 <p><strong>EG = Elevation Gain:</strong> Elevation difference from the pump. Positive is higher; negative is lower (<strong>EG:+167'</strong>).</p>
 <p><strong>Hose Length:</strong> Rounded to 100-ft increments (50 ft or less rounds down; over 50 ft rounds up). All calculations use 100-ft intervals.</p>
 <p><strong>Calculations:</strong> Assume 1½-inch hose, gated wyes every 100 ft, and MARK-3 pump performance. AUTO recommends pump pressure to achieve at least 10 GPM @ 30 PSI at every wye, within pump limits. MANUAL uses your selected pressure. Downstream laterals and nozzles are excluded.</p>
-<div class="callout"><strong>CHART SCROLLS HORIZONTALLY ↔</strong><p>Swipe sideways or use the scrollbar beneath the chart to view all wyes and labels on long hose lays.</p></div></section>
-<section class="card"><h3>How the hydraulic estimates work</h3>
+<div class="callout"><strong>CHART SCROLLS HORIZONTALLY ↔</strong>
+<p>Swipe sideways or use the scrollbar beneath the chart to view all wyes and labels on long hose lays.</p>
+</div>
+</section>
+<section class="card">
+<h3>How the hydraulic estimates work</h3>
 <p>Each gated wye is modeled <strong>separately, with all other outlets closed</strong>. Available flow accounts for terrain elevation, flow-dependent hose friction, gated-wye losses, and the pressure/flow relationship of the MARK-3 reference curve. <strong>Do not add AF values together:</strong> the chart does not model multiple open wyes at once.</p>
 <p>The model assumes <strong>1½-inch forestry supply hose</strong>, a gated wye every <strong>100 ft</strong>, <strong>15 PSI friction loss per 100 ft at 60 GPM</strong>, and <strong>0.46 PSI loss per wye at 50 GPM</strong>. Friction and fitting losses scale approximately with flow squared; elevation changes pressure by approximately <strong>0.433 PSI per foot</strong>.</p>
 <p>The classic <strong>185cc MARK-3</strong> reference curve uses <strong>0 PSI / 98 GPM; 100 / 78; 150 / 65; 175 / 58; 250 / 38; 380 / 0</strong>, with linear interpolation between reference points. Flowing PSI determines available-flow calculations; modeled shutoff PSI determines no-flow static-pressure estimates.</p>
-<p><strong>Pump shutoff pressure is modeled. Actual required pressure may vary.</strong></p></section>
-<section class="card"><h3>Warnings and field limitations</h3>
+<p><strong>Pump shutoff pressure is modeled. Actual required pressure may vary.</strong>
+</p>
+</section>
+<section class="card">
+<h3>Warnings and field limitations</h3>
 <p><strong>Minimum flow:</strong> A red AF value means less than 10 GPM @ 30 PSI at that wye. The dashboard and warning identify the <strong>first failing wye</strong> along the hose lay, not necessarily the most demanding wye used for AUTO pressure selection.</p>
 <p><strong>High static pressure:</strong> TopoTac warns when modeled no-flow static pressure reaches <strong>350 PSI</strong> anywhere on the hose lay. This is a planning warning, <strong>not an equipment rating</strong>. Downhill wyes can have higher static pressure than the pump.</p>
 <p><strong>30 PSI at the gated wye</strong> is a planning target, not guaranteed nozzle pressure. Laterals, nozzles, multiple open outlets, water supply, actual pump performance, hose condition, valves, and pressure surges are not fully modeled. Sampling at 100-ft intervals can miss short terrain highs or dips.</p>
-<div class="callout"><strong>Hydraulic planning estimate only.</strong> These results have not been field-validated. Confirm with field pressure and flow measurements and follow agency procedures and the ratings of all hose and fittings.</div></section>
+<div class="callout"><strong>Hydraulic planning estimate only.</strong> These results have not been field-validated. Confirm with field pressure and flow measurements and follow agency procedures and the ratings of all hose and fittings.</div>
+</section>
 </div>
 
 <h2 class="section-title" id="alternate-minimum-criteria-reference-chart">Alternate Minimum Criteria Reference Chart</h2>
@@ -617,38 +773,48 @@ footer a { margin-right: 14px; }
 <h3>MARK-3 modeled pump shutoff pressure — alternate flowing criteria</h3>
 <p>Choose a <strong>flow rate (GPM)</strong> and a <strong>flowing pump discharge pressure (PSI)</strong>. The table shows the corresponding <strong>estimated pump shutoff PSI</strong>, with all outlets closed, using the same affinity-law model as TopoTac's hose-lay dashboard. These are <strong>pump operating points</strong>, not pressures measured at a gated wye.</p>
 <div style="overflow-x:auto;max-width:100%;margin:14px 0"><table style="width:100%;min-width:520px;border-collapse:collapse;text-align:center;font-size:14px"><caption style="text-align:left;color:#ffad60;font-weight:bold;padding-bottom:8px">Estimated shutoff PSI by required pump flowing PSI and GPM</caption>
-<thead><tr><th scope="col" style="text-align:center">GPM</th><th scope="col">50 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">75 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">100 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">150 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">200 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">250 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">300 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th></tr></thead><tbody><tr><th scope="row">10</th><td>64.0<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>91.8<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>119.2<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>173.1<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>226.4<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>279.3<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>332.0<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td></tr><tr><th scope="row">20</th><td>82.2<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>112.2<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>141.8<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>199.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>256.2<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>312.0<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>367.3<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td></tr><tr><th scope="row">30</th><td>105.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>138.3<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>169.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>229.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>289.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>348.3<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>—</td></tr><tr><th scope="row">40</th><td>134.4<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>169.4<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>202.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>266.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>328.7<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>—</td><td>—</td></tr><tr><th scope="row">50</th><td>169.5<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>205.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>240.8<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>308.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>373.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>—</td><td>—</td></tr></tbody></table></div>
+<thead><tr><th scope="col" style="text-align:center">GPM</th><th scope="col">50 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">75 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">100 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">150 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">200 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">250 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th><th scope="col">300 PSI<span style="display:block;font-size:10px;font-weight:normal;line-height:1.3;color:#c3c3c3">(flowing pressure)</span></th></tr></thead><tbody><tr><th scope="row">10</th><td>64.0<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>91.8<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>119.2<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>173.1<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>226.4<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>279.3<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>332.0<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td></tr><tr><th scope="row">20</th><td>82.2<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>112.2<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>141.8<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>199.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>256.2<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>312.0<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>367.3<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td></tr><tr><th scope="row">30</th><td>105.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>138.3<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>169.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>229.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>289.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>348.3<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>—</td></tr><tr><th scope="row">40</th><td>134.4<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>169.4<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>202.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>266.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>328.7<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>—</td><td>—</td></tr><tr><th scope="row">50</th><td>169.5<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>205.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>240.8<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>308.9<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>373.6<span style="display:block;font-size:10px;line-height:1.3;color:#c3c3c3">(shutoff psi)</span></td><td>—</td><td>—</td></tr></tbody></table>
+</div>
 <p><strong>—</strong> means that operating point exceeds the modeled full-speed MARK-3 reference curve; no shutoff estimate is supplied. The table uses the reference curve 0 GPM / 380 PSI; 38 / 250; 58 / 175; 65 / 150; 78 / 100; and 98 / 0, with piecewise-linear interpolation and pump affinity scaling (<strong>flow ∝ speed; pressure ∝ speed²</strong>).</p>
 <p><strong>How this relates to wye flow:</strong> TopoTac's standard minimum is <strong>10 GPM at 30 PSI residual pressure at the wye</strong>. This reference chart explores <strong>higher flow rates (GPM)</strong>—for example, 15, 20, or 25 GPM—not higher residual-pressure minimums. Increasing flow also increases friction loss in the hose feeding that wye. The additional loss depends on the wye's position, upstream hose length, hose configuration, and other flowing wyes. Therefore, a chart value based on the same pump flowing PSI does <strong>not</strong> guarantee the higher GPM at a particular wye. The Hose Lay calculator accounts for the specific line and is the better reference for estimated flow at that location. The chart relates <strong>pump flowing PSI, pump flow (GPM), and estimated pump shutoff PSI</strong>; it is not a universal pressure increase to apply at every wye.</p>
 <div class="callout"><strong>Pump shutoff pressure is modeled. Actual required pressure may vary.</strong> The affinity-law values are theoretical, not field-validated pressure settings or equipment ratings. The reference chart does not change the live AUTO target of 10 GPM @ 30 PSI at the wye.</div>
 </section>
 <h2 class="section-title" id="mir">MIR — Medical Incident Report</h2>
 <div class="grid">
-<section class="card"><h3>Open and complete the report</h3>
+<section class="card">
+<h3>Open and complete the report</h3>
 <p>Tap the bright red <strong>MIR</strong> button immediately above the lower-right +/− zoom controls. The form follows the eight-section Medical Incident Report from ICS 206 WF: Contact Communications/Dispatch; Incident Status; Initial Patient Assessment; Evacuation Plan; Additional Resources/Equipment Needs; Communications; Contingency; and Additional Information.</p>
 <p>Enter information manually. Check applicable options, including multiple selections where offered, and describe Other selections as needed. Patient location and evacuation location are separate fields, allowing for transport to a different pickup or landing zone. The form does not automatically use map coordinates.</p>
-<p>Tap <strong>CLOSE</strong> or the X to return to the map. You can inspect coordinates elsewhere on the map and reopen MIR without losing entries, as long as the current page remains loaded.</p></section>
-<section class="card"><h3>Save, revise, and clear</h3>
+<p>Tap <strong>CLOSE</strong> or the X to return to the map. You can inspect coordinates elsewhere on the map and reopen MIR without losing entries, as long as the current page remains loaded.</p>
+</section>
+<section class="card">
+<h3>Save, revise, and clear</h3>
 <p><strong>SAVE PDF</strong> generates a standard PDF on your device using the PDF exporter built into TopoTac. The PDF generator does <strong>not</strong> require an external PDF library or internet connection. Your browser controls where the file is downloaded; attach the saved PDF to an email or message to dispatch using your device's normal sharing tools.</p>
 <p>Saving does not clear the form. You may correct entries and save another copy. Blank fields do not prevent a PDF download. The unsaved-changes indicator identifies edits made since the last successful export.</p>
 <p><strong>CLEAR FORM</strong> asks for confirmation before erasing entries. Closing the form does not clear it.</p>
-<div class="callout"><strong>Memory only:</strong> MIR entries are retained while the current page is open. Refreshing or closing the page, or restarting the browser/device, can erase the entries. Save the PDF before leaving TopoTac. The PDF exporter runs locally; sending the resulting file to dispatch is a separate action.</div></section>
+<div class="callout"><strong>Memory only:</strong> MIR entries are retained while the current page is open. Refreshing or closing the page, or restarting the browser/device, can erase the entries. Save the PDF before leaving TopoTac. The PDF exporter runs locally; sending the resulting file to dispatch is a separate action.</div>
+</section>
 </div>
 <h2 class="section-title" id="line-construction">Line Construction Profile — production and time estimates</h2>
 <div class="grid">
-<section class="card"><h3>Calculate a proposed fireline</h3>
-<p>Use <strong>DRAW LINE</strong>, finish and save the route, tap the finished line, and select <strong>LINE CONSTRUCTION PROFILE</strong>. Choose a Type 1 or Type 2 hand crew or a Type 1, Type 2, or Type 3 dozer; select the fuel type and tap <strong>CALCULATE</strong>.</p>
+<section class="card">
+<h3>Calculate a proposed fireline</h3>
+<p>Use <strong>FEATURES → LINE</strong>, finish and save the route, tap the finished line, and select <strong>LINE CONSTRUCTION PROFILE</strong>. Choose a Type 1 or Type 2 hand crew or a Type 1, Type 2, or Type 3 dozer; select the fuel type and tap <strong>CALCULATE</strong>.</p>
 <p>TopoTac requests USGS 3DEP terrain elevations at <strong>100-foot stations</strong> along the drawn route, including the actual endpoint. A flashing red status message appears while terrain requests are in progress. Unlike the Hose Lay Profile, construction uses the <strong>actual drawn length</strong>, without rounding to whole 100-foot hose lengths.</p>
-<p>Estimates use NWCG fireline production tables. Hand-crew rates use published sustained 20-person crew values and are not slope-adjusted. Dozer rates depend on fuel, equipment type, uphill/downhill direction, and 100-foot segment slope class.</p></section>
-<section class="card"><h3>Reading the construction chart</h3>
+<p>Estimates use NWCG fireline production tables. Hand-crew rates use published sustained 20-person crew values and are not slope-adjusted. Dozer rates depend on fuel, equipment type, uphill/downhill direction, and 100-foot segment slope class.</p>
+</section>
+<section class="card">
+<h3>Reading the construction chart</h3>
 <p><strong>SL:</strong> slope between adjacent 100-foot stations, positive uphill and negative downhill. <strong>EG:</strong> net elevation difference from the line start. <strong>R:</strong> estimated production rate in feet per hour. <strong>T:</strong> cumulative estimated construction time, shown in hours and minutes.</p>
 <p>Dozer production times may be displayed as a range because the published NWCG rates are ranges. Where a segment has an unsupported or zero rate, or a slope above the table's 74% limit, TopoTac shows an unavailable estimate rather than inventing a rate.</p>
-<div class="callout">These are planning estimates, not guarantees of construction time, equipment access, safe operating conditions, or completed fireline effectiveness. Terrain elevation requests require internet access.</div></section>
+<div class="callout">These are planning estimates, not guarantees of construction time, equipment access, safe operating conditions, or completed fireline effectiveness. Terrain elevation requests require internet access.</div>
+</section>
 </div>
 <h2 class="section-title" id="draw-lines">Draw Lines</h2>
 <section class="card">
-<p><strong>DRAW LINE:</strong> Tap the button immediately to the right of ADD POINT. Tap the map to place each vertex in order; the line connects the taps. This is tap-to-place drawing, not freehand.</p>
-<p>The temporary toolbar shows <strong>UNDO</strong> (remove the last vertex), <strong>FINISH</strong> (finish a line with at least two vertices), <strong>CANCEL</strong> (discard the unfinished line), and <strong>DELETE ALL LINES</strong> (remove all saved drawn lines after confirmation). DELETE ALL LINES does not discard the unfinished line or remove imported GPX tracks or marked points. A tip reminds you: <strong>Tap a finished line for Hose Lay, Line Construction, GPX export, or deletion.</strong></p>
+<p><strong>FEATURES → LINE:</strong> Open FEATURES and choose LINE. Tap the map to place each vertex in order; the line connects the taps. This is tap-to-place drawing, not freehand.</p>
+<p>The temporary toolbar shows <strong>UNDO</strong> (remove the last vertex), <strong>FINISH</strong> (finish a line with at least two vertices), <strong>CANCEL</strong> (discard the unfinished line), and <strong>DELETE ALL LINES</strong> (remove all saved drawn lines after confirmation). DELETE ALL LINES does not discard the unfinished line or remove imported GPX tracks or marked points. A tip reminds you: <strong>Tap a finished line for Hose Lay, Line Construction, GPX export, or deletion.</strong>
+</p>
 <p>After FINISH, enter a line name and choose Orange, Red, Blue, or Black from the color dropdown, then tap <strong>SAVE LINE</strong>. The completed line is saved automatically in this browser and restored when you reopen TopoTac. Repeat to draw more lines. See the <a href="#hose-lay">Hose Lay Profile guide</a> for pressure calculations and chart interpretation.</p>
 <p>Small distance dots appear along saved lines at <strong>100-foot intervals</strong> from the starting point, following bends in the route. Every fifth dot (500 feet, 1,000 feet, etc.) is slightly larger for easier counting. The dots hide with the Drawn Lines layer and disappear when their line is deleted.<br/>The <strong>Drawn Lines</strong> checkbox in the upper-right Layers menu shows or hides completed lines without deleting them. It is checked by default.</p>
 <p><strong>Tap any finished line</strong> to see its name and length, <strong>EDIT VERTICES</strong> to adjust its shape, <strong>HOSE LAY PROFILE</strong> for terrain and pressure estimates, <strong>EXPORT GPX</strong> to download that line as a separate GPX file, or <strong>DELETE LINE</strong> to remove it. Exporting does not delete the saved line.</p>
@@ -660,11 +826,71 @@ footer a { margin-right: 14px; }
 <div class="callout">Saved drawn lines are local to this browser and device. Clearing browser data or switching devices can lose them. Export important lines as GPX backups.</div>
 </section>
 <h2 class="section-title" id="marked-points">Marked Points</h2>
-<section class="card"><p><strong>ADD POINT menu:</strong> Tap ADD POINT beside TOOLS to open its menu. Choose ADD SINGLE POINT, ADD BY COORDS, SAVE AS GPX, or DELETE ALL POINTS. Tap CANCEL to close the menu. The menu is separate from the TOOLS drawer.</p><p><strong>ADD SINGLE POINT:</strong> Select this option, then tap the map once to create one numbered orange marker. The menu closes when placement starts, and the ADD POINT button turns red while waiting. After that single map tap, placement automatically switches off and the button returns to its normal color. To add another point, open ADD POINT and select ADD SINGLE POINT again.</p><p><strong>ADD BY COORDS:</strong> Opens manual coordinate entry. Enter latitude and longitude in degrees and decimal minutes (default) or decimal degrees, optionally name the point, and select PLACE POINT. West and south coordinates are negative unless W/S direction letters are used.</p><p><strong>SAVE AS GPX:</strong> Downloads the currently marked points as a GPX waypoint file. It does not delete them. The resulting waypoint-only GPX file can be reopened using TOOLS → GPX FILES → OPEN GPX.</p><p><strong>DELETE ALL POINTS:</strong> Removes all marked points only after confirmation. The Marked Points checkbox in the layer menu hides or shows points without deleting them.</p><p><strong>Marker balloon:</strong> Tap a saved point to view its coordinates in DDM and decimal degrees, copy coordinates, rename it, or delete that point. Drag a marker to reposition it.</p><p>Points are stored in this browser and restored when the map reopens as long as browser storage remains available. Clearing browser data can erase them. Marked points are separate from GPS tracks and imported GPX files.</p></section><h2 class="section-title" id="points-and-acreage-measurement">Points and acreage measurement</h2><section class="card"><h3>MEASURE AREA / CLR MEASURE</h3><p>Open <kbd>TOOLS</kbd> and select <kbd>MEASURE AREA</kbd>. Tap the map to place the corners of an area. Once you have at least three corners, tap <kbd>FINISH MEASURE</kbd> to complete the polygon.</p><p>TopoTac displays the approximate area in <strong>acres</strong>, draws an orange outline and translucent fill, and places an acreage label on the map. Tap <kbd>CLR MEASURE</kbd> to remove the measurement without deleting marked points.</p><p>Starting an area measurement cancels any pending single-point placement, so map taps can be used for polygon corners.</p><div class="callout">Calculated acreage is an approximation based on the polygon you draw. It is not a surveyed boundary or a legal acreage determination.</div></section>
+<section class="card">
+<p><strong>FEATURES → POINT:</strong> Tap FEATURES beside TOOLS and choose POINT. Choose ADD SINGLE POINT, ADD BY COORDS, SAVE AS GPX, or DELETE ALL POINTS. Tap CANCEL to close the menu. The menu is separate from the TOOLS drawer.</p>
+<p><strong>ADD SINGLE POINT:</strong> Select this option, then tap the map once to create one numbered orange marker. The menu closes when placement starts, and the FEATURES button turns red while waiting. After that single map tap, placement automatically switches off and the button returns to its normal color. To add another point, open FEATURES → POINT and select ADD SINGLE POINT again.</p>
+<p><strong>ADD BY COORDS:</strong> Opens manual coordinate entry. Enter latitude and longitude in degrees and decimal minutes (default) or decimal degrees, optionally name the point, and select PLACE POINT. West and south coordinates are negative unless W/S direction letters are used.</p>
+<p><strong>SAVE AS GPX:</strong> Downloads the currently marked points as a GPX waypoint file. It does not delete them. The resulting waypoint-only GPX file can be reopened using TOOLS → GPX FILES → OPEN GPX.</p>
+<p><strong>DELETE ALL POINTS:</strong> Removes all marked points only after confirmation. The Marked Points checkbox in the layer menu hides or shows points without deleting them.</p>
+<p><strong>Marker balloon:</strong> Tap a saved point to view its coordinates in DDM and decimal degrees, copy coordinates, rename it, or delete that point. Drag a marker to reposition it.</p>
+<p>Points are stored in this browser and restored when the map reopens as long as browser storage remains available. Clearing browser data can erase them. Marked points are separate from GPS tracks and imported GPX files.</p>
+</section>
+<h2 class="section-title" id="drawn-polygons">Drawn Polygons</h2>
+<div class="grid">
+<section class="card">
+<h3>FEATURES → POLYGON</h3>
+<p>Tap the map to place at least three corners. Enter a name, select a color and adjust fill opacity. UNDO removes the last corner; FINISH saves the area; CANCEL discards the draft. Crossing or duplicate edges are rejected.</p>
+<p>Tap a saved polygon to see its full name, acreage and perimeter. Its map label is shortened, like a marked point. EXPORT GPX saves the closed boundary as a track, not its fill or color.</p>
+<p>DELETE ALL POLYGONS removes private polygons only, after confirmation. The Drawn Polygons layer controls visibility.</p>
+</section>
+<section class="card">
+<h3>Edit a polygon or team line</h3><svg viewBox="0 0 220 110" role="img" aria-label="Orange corner handles and white insertion handles" style="width:100%;max-width:280px"><rect x="25" y="20" width="170" height="70" fill="#ff861c33" stroke="#ff861c" stroke-width="3"/><g fill="#ff861c" stroke="white" stroke-width="2"><circle cx="25" cy="20" r="8"/><circle cx="195" cy="20" r="8"/><circle cx="25" cy="90" r="8"/><circle cx="195" cy="90" r="8"/></g><g fill="white" stroke="#ff861c" stroke-width="2"><circle cx="110" cy="20" r="8"/><circle cx="110" cy="90" r="8"/><circle cx="25" cy="55" r="8"/><circle cx="195" cy="55" r="8"/></g><g fill="#b45309" font-size="14" text-anchor="middle"><text x="110" y="25">+</text><text x="110" y="95">+</text><text x="25" y="60">+</text><text x="195" y="60">+</text></g></svg>
+<p>Choose EDIT POLYGON or, for a team line, EDIT VERTICES. Drag orange handles to move vertices. Tap a white + to insert a vertex on that edge. Tap an orange handle to delete it. A polygon needs three vertices; a line needs two. UNDO reverses geometry changes. FINISH saves; CANCEL discards. Ordinary map taps do not add vertices during editing.</p>
+</section>
+</div>
+<h2 class="section-title" id="team-connect">Team Connect</h2>
+<div class="grid">
+<section class="card">
+<h3>Connect to a team</h3>
+<p>Open TOOLS → TEAM CONNECT. Enter your Unit ID (up to 32 letters, numbers, hyphens or underscores; no spaces) and the Group password supplied for your team. Tap SUBMIT. The connected button identifies your unit and team when available. Use DISCONNECT to leave the local team session.</p>
+<p>Team Connect is optional; private mapping works without connecting. Team features require internet access.</p>
+</section>
+<section class="card">
+<h3>Private and shared features</h3>
+<p>Tap a private point, line or polygon and choose SHARE WITH TEAM. This creates a separate shared copy; the private original remains on your device. Team points have a T marker; team lines and polygons use colored and white dashes with a black outline.</p>
+<p>Connected members can edit or delete individual shared items. Changes synchronize to the team; deleting a shared copy does not delete the private original. Shared popups show creator and editor attribution when available. Bulk deletion controls affect private features only.</p>
+<p>Team lines support EDIT VERTICES, EXPORT GPX, HOSE LAY PROFILE and LINE CONSTRUCTION PROFILE. Team polygons support EDIT POLYGON and closed-boundary GPX export.</p>
+</section>
+</div>
+<h2 class="section-title" id="personnel-gps">Personnel GPS</h2>
+<div class="grid">
+<section class="card">
+<h3>Share your current position</h3>
+<p>While connected, turn GPS on. GPS · SHARING indicates that reporting is active. Fresh fixes are sent approximately every 30 seconds while the browser is active. Keep screen awake during GPS is optional and depends on browser support. Turning GPS off or disconnecting stops reporting; the last report may remain visible.</p>
+<p>Only the latest position per reporting device is maintained by the live position system; this is not a shared track history. Other users can still observe or independently record displayed positions.</p>
+<div class="callout">A marker is a last reported position, not proof of current location or safety. Screen locking, connectivity loss and browser suspension can interrupt reports.</div>
+</section>
+<section class="card">
+<h3>Report age and overlapping markers</h3>
+<div class="legend-row"><span class="dot" style="background:#1877f2"></span>Under 5 minutes</div>
+<div class="legend-row"><span class="dot" style="background:#e9b400"></span>5 to under 15 minutes</div>
+<div class="legend-row"><span class="dot" style="background:#d62828"></span>15 to under 60 minutes</div>
+<div class="legend-row"><span class="dot" style="background:#555"></span>60 minutes or older</div>
+<p>Tap a personnel marker to see Unit ID, report age, last report time, coordinates and elevation when available. Tap an overlapping personnel cluster to spread markers for selection; the displayed separation does not change reported coordinates.</p>
+</section>
+</div>
+<h2 class="section-title" id="points-and-acreage-measurement">Points and acreage measurement</h2>
+<section class="card">
+<h3>MEASURE AREA / CLR MEASURE</h3>
+<p>Open <kbd>TOOLS</kbd> and select <kbd>MEASURE AREA</kbd>. Tap the map to place the corners of an area. Once you have at least three corners, tap <kbd>FINISH MEASURE</kbd> to complete the polygon.</p>
+<p>TopoTac displays the approximate area in <strong>acres</strong>, draws an orange outline and translucent fill, and places an acreage label on the map. Tap <kbd>CLR MEASURE</kbd> to remove the measurement without deleting marked points.</p>
+<p>Starting an area measurement cancels any pending single-point placement, so map taps can be used for polygon corners.</p>
+<div class="callout">Calculated acreage is an approximation based on the polygon you draw. It is not a surveyed boundary or a legal acreage determination.</div>
+</section>
 <h2 class="section-title" id="coordinate-display">Coordinate display</h2>
 <section class="card">
 <p>
-<strong>Click Map for Coordinates:</strong> click a point on the map
+<strong>Tap:</strong> click a point on the map
       to display its latitude and longitude in degrees and decimal minutes.
     </p>
 <p>
