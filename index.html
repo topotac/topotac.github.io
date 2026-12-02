@@ -6580,6 +6580,20 @@ clearGpxButton.addEventListener("click", function () {
     const el=id=>root.querySelector('#'+id), status=s=>el('tcStatus').textContent=s;
     el('tcToggle').onclick=()=>{el('tcPanel').hidden=!el('tcPanel').hidden;el('tcToggle').setAttribute('aria-expanded',String(!el('tcPanel').hidden));};
     el('tcToggle').style.setProperty('white-space','normal','important');
+    function connectedLabel(unit, team) {
+      const button = el('tcToggle');
+      const label = document.createElement('span');
+      label.style.cssText = 'display:block;width:100%;text-align:center;overflow-wrap:anywhere;line-height:1.4';
+      const first = document.createElement('span');
+      first.style.display = 'block';
+      first.textContent = 'CONNECTED AS: ' + unit;
+      const second = document.createElement('span');
+      second.style.display = 'block';
+      second.textContent = 'TO TEAM: ' + team;
+      label.append(first, second);
+      button.replaceChildren(label);
+    }
+
     async function init(){if(client)return client;const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');client=createClient('https://sgcjaewvatqlhmpkrxru.supabase.co','sb_publishable_aRYGsYiEBl6Nfr17ItiJJw_qlTirCCN');return client;}
     function check(r){if(r.error)throw r.error;return r.data;}
     function itemAttribution(d,item){
@@ -6659,7 +6673,7 @@ clearGpxButton.addEventListener("click", function () {
       const label=document.createElement('span');label.textContent=shortPointName(p.name);if(label.textContent)shape.bindTooltip(label,{permanent:true,direction:'center',className:'tt-polygon-label',interactive:false});shape.bindPopup(d);
     }}
     personnelUnits=units;renderPersonnel();if(pg.error)throw pg.error;status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{refreshing=false;if(pending){pending=false;refresh();}}}
-    async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;el('tcToggle').textContent='CONNECTED: '+r.unit_id;client.rpc('topotac_group_name',{p_group_id:r.group_id}).then(({data,error})=>{if(group===r&&!error&&typeof data==='string'&&data)el('tcToggle').textContent='CONNECTED: '+r.unit_id+' ('+data+')';}).catch(()=>{});layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions','shared_polygons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
+    async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;connectedLabel(r.unit_id, 'Loading…');client.rpc('topotac_group_name',{p_group_id:r.group_id}).then(({data,error})=>{if(group===r)connectedLabel(r.unit_id,!error&&typeof data==='string'&&data?data:'Name unavailable');}).catch(()=>{if(group===r)connectedLabel(r.unit_id,'Name unavailable');});layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions','shared_polygons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     el('tcForm').onsubmit=e=>{e.preventDefault();connect();};
     el('tcLeave').onclick=async()=>{generation++;group=null;if(editing?.teamId)cancelPolygon();personnelUnits=[];expandedPersonnel=null;resetGps();if(gpsWatchId!==null){gpsButton.textContent="GPS ON";gpsButton.title="Stop GPS tracking";}clearInterval(timer);if(channel)client.removeChannel(channel);layers.forEach(l=>{map.removeLayer(l);layerControl.removeLayer(l);l.clearLayers();});map.closePopup();el('tcForm').hidden=false;el('tcActions').hidden=true;el('tcToggle').textContent='TEAM CONNECT';status('Disconnected locally. Device session retained for reconnecting.');};
     let lastAttempt=0, lastFix=0, sending=false, wake=null, wakePending=false, gpsEpoch=0;
