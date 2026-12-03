@@ -4406,7 +4406,7 @@ function historicalPerimeterStyle() {
         const name = gpRadioNames[id] || "Unknown repeater";
         const dbm = tenths / 10;
         // Indicative bars only; no radio measurement or calibrated receiver grading.
-        const bars = Math.max(1, Math.min(5, Math.floor((dbm+118)/10)+1));
+        const bars = tenths >= -880 ? 5 : tenths >= -980 ? 4 : tenths >= -1080 ? 3 : tenths >= -1130 ? 2 : 1;
         const barHtml = Array.from({length:5}, (_,i) =>
           '<span style="display:inline-block;width:7px;height:'+(9+i*4)+'px;margin-right:3px;vertical-align:bottom;background:'+
           (i<bars?'#20944e':'#bbb')+'"></span>').join('');
@@ -4490,7 +4490,7 @@ function historicalPerimeterStyle() {
       } else {
         const name = mfrRadioNames[id] || "Unknown repeater";
         const dbm = tenths / 10;
-        const bars = Math.max(1, Math.min(5, Math.floor((dbm+118)/10)+1));
+        const bars = tenths >= -880 ? 5 : tenths >= -980 ? 4 : tenths >= -1080 ? 3 : tenths >= -1130 ? 2 : 1;
         const barHtml = Array.from({length:5}, (_,i) =>
           '<span style="display:inline-block;width:7px;height:'+(9+i*4)+'px;margin-right:3px;vertical-align:bottom;background:'+
           (i<bars?'#20944e':'#bbb')+'"></span>').join('');
