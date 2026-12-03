@@ -4510,7 +4510,6 @@ function historicalPerimeterStyle() {
 
   // Compact RF mode control, visible only with an RF layer enabled.
   let rfMode = 'portable';
-  try { if (localStorage.getItem('topotac-rf-mode') === 'mobile') rfMode = 'mobile'; } catch (_) {}
   const rfControl = L.control({position:'topright'});
   rfControl.onAdd = function () {
     const el = L.DomUtil.create('div','rf-mode-control');
@@ -4527,7 +4526,6 @@ function historicalPerimeterStyle() {
   }
   function setRfMode(mode) {
     rfMode = mode;
-    try { localStorage.setItem('topotac-rf-mode', mode); } catch (_) {}
     closeGpRadioPopup(); closeMfrRadioPopup();
     gpSignalData = mfrSignalData = gpSignalLoading = mfrSignalLoading = null;
     gpSignalUrl = 'radio/v2/GP/'+mode+'/signal.bin';
