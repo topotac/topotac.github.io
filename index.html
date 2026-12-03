@@ -1895,6 +1895,10 @@ html, body {
 #pointEntryPanel,#lineSaveForm {background:#171717!important;color:#fff!important;border:2px solid #ff861c;border-radius:7px!important;}
 #pointEntryPanel input,#pointEntryPanel select,#lineSaveForm input,#lineSaveForm select {accent-color:#ff861c;}
 #pointEntryError {color:#ffbf83;}
+ .rf-mode-control { display:flex; margin:4px 9px 0 0!important; border:1px solid #ff861c; border-radius:5px; overflow:hidden; background:#171717; }
+ .rf-mode-control[hidden] { display:none!important; }
+ .rf-mode-control button { border:0; background:#171717; color:white; padding:7px 8px; font:bold 10px Arial; cursor:pointer; }
+ .rf-mode-control button[aria-pressed="true"] { background:#ff861c; color:#111; }
 </style>
 </head>
 
@@ -2139,15 +2143,14 @@ html, body {
  <div class="legend-note">Roads are rendered from the Oregon Department of Forestry transportation service. Road presence does not establish current condition, public access, or vehicle passability.</div>
  <div class="legend-section">RADIO COVERAGE — GP COMMS</div>
  <div class="legend-entry"><i class="legend-area" style="background:#ff0000"></i>Sexton — red</div>
- <div class="legend-entry"><i class="legend-area" style="background:#0066ff"></i>Isabelle — blue</div>
- <div class="legend-entry"><i class="legend-area" style="background:#00a000"></i>Grayback — green</div>
- <div class="legend-note">GP COMMS shows the strongest modeled repeater at each location. Map click lookup reports predicted dBm at or above −116 dBm.</div>
+ <div class="legend-entry"><i class="legend-area" style="background:#0000ff"></i>Isabelle — blue</div>
+ <div class="legend-entry"><i class="legend-area" style="background:#00ff00"></i>Grayback — green</div>
  <div class="legend-section">RADIO COVERAGE — MFR COMMS</div>
- <div class="legend-entry"><i class="legend-area" style="background:#ff0000"></i>Roxy — red</div>
- <div class="legend-entry"><i class="legend-area" style="background:#00cc00"></i>Flounce — green</div>
- <div class="legend-entry"><i class="legend-area" style="background:#0066ff"></i>Soda — blue</div>
- <div class="legend-entry"><i class="legend-area" style="background:#ff9900"></i>TBOX — orange</div>
- <div class="legend-note">MFR COMMS shows the strongest modeled repeater at each location. Map click lookup reports predicted dBm at or above −116 dBm. Enable the appropriate office layer; in overlap areas MFR takes click priority when both are on. These are predictions, not measured signal or guaranteed communications.</div>
+ <div class="legend-entry"><i class="legend-area" style="background:#ff0000"></i>Flounce — red</div>
+ <div class="legend-entry"><i class="legend-area" style="background:#0000ff"></i>Roxy — blue</div>
+ <div class="legend-entry"><i class="legend-area" style="background:#00ff00"></i>Soda — green</div>
+ <div class="legend-entry"><i class="legend-area" style="background:#ff8000"></i>TBOX — orange</div>
+ <div class="legend-note">Select MOBILE (100W) or PORTABLE (5W) when RF coverage is enabled. Strongest modeled repeater at or above −118 dBm. MFR takes click priority in overlap areas. Predictions are not measured signal or guaranteed communications.</div>
  <div class="legend-section">OTHER FEATURES</div>
  <div class="legend-entry"><i class="legend-dot" style="background:#008CFF;border:2px solid white;border-radius:0;box-shadow:0 0 0 1px #777"></i>RAWS weather station</div>
  <div class="legend-entry"><i class="legend-area water"></i>USGS waterbody</div>
@@ -4332,40 +4335,40 @@ function historicalPerimeterStyle() {
   // Use Leaflet opacity 1.0 to avoid multiplying the baked-in transparency.
   // Additional offices (e.g. MFR) can be added as independent image overlays.
   const gpRadioCoverage = L.imageOverlay(
-    "https://topotac.com/radio/GP/coverage.png?v=50w-20261120",
-    [
-      [41.92159906458797, -123.92187671122996],
-      [42.77744093541203, -122.95684328877006]
-    ],
+    "radio/v2/GP/portable/coverage.png",
+    [[41.9216047942, -123.9212330040], [42.7769752058, -122.9567269960]],
     { opacity: 1.0, interactive: false, attribution: "GP COMMS" }
   );
 
   // GP numerical radio lookup: 3 bytes/cell, north-to-south and west-to-east.
   // Radio identification is ONLY active while GP Radio Coverage is checked.
-  const gpSignalUrl = "https://topotac.com/radio/GP/signal.bin?v=50w-20261120";
-  const gpRadioWidth = 375, gpRadioHeight = 450;
+  let gpSignalUrl = "radio/v2/GP/portable/signal.bin";
+  const gpRadioWidth = 750, gpRadioHeight = 900;
   const gpRadioBounds = gpRadioCoverage.getBounds();
   const gpRadioNames = {1:"Sexton", 2:"Isabelle", 3:"Grayback"};
-  const gpRadioColors = {1:"#ff0000", 2:"#0066ff", 3:"#00a000"};
+  const gpRadioColors = {1:"#ff0000", 2:"#0000ff", 3:"#00ff00"};
   let gpSignalData = null, gpSignalLoading = null, gpRadioPopup = null;
   let gpRadioRequest = 0;
 
   function loadGpSignal() {
     if (gpSignalData) return Promise.resolve(gpSignalData);
     if (gpSignalLoading) return gpSignalLoading;
-    gpSignalLoading = fetch(gpSignalUrl).then(response => {
+    const url = gpSignalUrl;
+    const pending = fetch(url).then(response => {
       if (!response.ok) throw new Error("HTTP " + response.status);
       return response.arrayBuffer();
     }).then(buffer => {
       if (buffer.byteLength !== gpRadioWidth * gpRadioHeight * 3)
         throw new Error("Unexpected signal file size: " + buffer.byteLength);
-      gpSignalData = new DataView(buffer);
-      return gpSignalData;
+      const view = new DataView(buffer);
+      if (url === gpSignalUrl) gpSignalData = view;
+      return view;
     }).catch(error => {
       console.warn("GP radio lookup unavailable:", error);
       throw error;
-    }).finally(() => { gpSignalLoading = null; });
-    return gpSignalLoading;
+    }).finally(() => { if (gpSignalLoading === pending) gpSignalLoading = null; });
+    gpSignalLoading = pending;
+    return pending;
   }
 
   function closeGpRadioPopup() {
@@ -4397,17 +4400,17 @@ function historicalPerimeterStyle() {
       const offset = (row*gpRadioWidth+col)*3;
       const id = data.getUint8(offset);
       const tenths = data.getInt16(offset+1, true);
-      if (!id || tenths === -32768 || tenths < -1160) {
-        content = '<strong>GP COMMS</strong><div>No predicted coverage at or above −116 dBm</div>';
+      if (!id || tenths === -32768 || tenths < -1180) {
+        content = '<strong>GP COMMS · '+rfMode.toUpperCase()+'</strong><div>No predicted coverage at or above −118 dBm</div>';
       } else {
         const name = gpRadioNames[id] || "Unknown repeater";
         const dbm = tenths / 10;
         // Indicative bars only; no radio measurement or calibrated receiver grading.
-        const bars = Math.max(1, Math.min(5, Math.floor((dbm+116)/10)+1));
+        const bars = Math.max(1, Math.min(5, Math.floor((dbm+118)/10)+1));
         const barHtml = Array.from({length:5}, (_,i) =>
           '<span style="display:inline-block;width:7px;height:'+(9+i*4)+'px;margin-right:3px;vertical-align:bottom;background:'+
           (i<bars?'#20944e':'#bbb')+'"></span>').join('');
-        content = '<strong>GP COMMS</strong><div style="margin-top:6px">Strongest: '+
+        content = '<strong>GP COMMS · '+rfMode.toUpperCase()+'</strong><div style="margin-top:6px">Strongest: '+
           '<span style="color:'+gpRadioColors[id]+';font-weight:bold">●</span> '+name+'</div>'+
           '<div>Predicted: <strong>'+dbm.toFixed(1)+' dBm</strong></div>'+
           '<div style="margin-top:5px">'+barHtml+'</div>';
@@ -4415,7 +4418,7 @@ function historicalPerimeterStyle() {
       content += '<div style="font-size:10px;color:#666;margin-top:7px">Calculated RF Level Prediction.</div>';
     } catch (error) {
       if (request !== gpRadioRequest || !map.hasLayer(gpRadioCoverage)) return;
-      content = '<strong>GP COMMS</strong><div>Signal lookup unavailable. Check signal.bin.</div>';
+      content = '<strong>GP COMMS · '+rfMode.toUpperCase()+'</strong><div>Signal lookup unavailable. Check signal.bin.</div>';
     }
     if (request !== gpRadioRequest || !map.hasLayer(gpRadioCoverage)) return;
     gpRadioPopup = L.popup().setLatLng(latlng).setContent(content).openOn(map);
@@ -4423,33 +4426,36 @@ function historicalPerimeterStyle() {
 
   // RADIO COVERAGE — MFR (Medford). Separate from GP; compatible 3-byte signal data.
   const mfrRadioCoverage = L.imageOverlay(
-    "https://topotac.com/radio/MFR/coverage.png?v=50w-20261120",
-    [[41.921599064588, -123.263886724599], [42.777440935412, -122.298843275401]],
-    { opacity: 0.5, interactive: false, attribution: "MFR COMMS" }
+    "radio/v2/MFR/portable/coverage.png",
+    [[41.9216047942, -123.2652929973], [42.7769752058, -122.3007970027]],
+    { opacity: 1.0, interactive: false, attribution: "MFR COMMS" }
   );
-  const mfrSignalUrl = "https://topotac.com/radio/MFR/signal.bin?v=50w-20261120";
-  const mfrRadioWidth = 375, mfrRadioHeight = 450;
+  let mfrSignalUrl = "radio/v2/MFR/portable/signal.bin";
+  const mfrRadioWidth = 750, mfrRadioHeight = 900;
   const mfrRadioBounds = mfrRadioCoverage.getBounds();
-  const mfrRadioNames = {1:"Flounce", 2:"Soda", 3:"TBOX", 4:"Roxy"};
-  const mfrRadioColors = {1:"#00cc00", 2:"#0066ff", 3:"#ff9900", 4:"#ff0000"};
+  const mfrRadioNames = {7:"Flounce", 8:"Roxy", 9:"Soda", 10:"TBOX"};
+  const mfrRadioColors = {7:"#ff0000", 8:"#0000ff", 9:"#00ff00", 10:"#ff8000"};
   let mfrSignalData = null, mfrSignalLoading = null, mfrRadioPopup = null, mfrRadioRequest = 0;
 
   function loadMfrSignal() {
     if (mfrSignalData) return Promise.resolve(mfrSignalData);
     if (mfrSignalLoading) return mfrSignalLoading;
-    mfrSignalLoading = fetch(mfrSignalUrl).then(response => {
+    const url = mfrSignalUrl;
+    const pending = fetch(url).then(response => {
       if (!response.ok) throw new Error("HTTP " + response.status);
       return response.arrayBuffer();
     }).then(buffer => {
       if (buffer.byteLength !== mfrRadioWidth * mfrRadioHeight * 3)
         throw new Error("Unexpected MFR signal file size: " + buffer.byteLength);
-      mfrSignalData = new DataView(buffer);
-      return mfrSignalData;
+      const view = new DataView(buffer);
+      if (url === mfrSignalUrl) mfrSignalData = view;
+      return view;
     }).catch(error => {
       console.warn("MFR radio lookup unavailable:", error);
       throw error;
-    }).finally(() => { mfrSignalLoading = null; });
-    return mfrSignalLoading;
+    }).finally(() => { if (mfrSignalLoading === pending) mfrSignalLoading = null; });
+    mfrSignalLoading = pending;
+    return pending;
   }
   function closeMfrRadioPopup() {
     ++mfrRadioRequest;
@@ -4479,16 +4485,16 @@ function historicalPerimeterStyle() {
       const offset = (row*mfrRadioWidth+col)*3;
       const id = data.getUint8(offset);
       const tenths = data.getInt16(offset+1, true);
-      if (!id || tenths === -32768 || tenths < -1160) {
-        content = '<strong>MFR COMMS</strong><div>No predicted coverage at or above −116 dBm</div>';
+      if (!id || tenths === -32768 || tenths < -1180) {
+        content = '<strong>MFR COMMS · '+rfMode.toUpperCase()+'</strong><div>No predicted coverage at or above −118 dBm</div>';
       } else {
         const name = mfrRadioNames[id] || "Unknown repeater";
         const dbm = tenths / 10;
-        const bars = Math.max(1, Math.min(5, Math.floor((dbm+116)/10)+1));
+        const bars = Math.max(1, Math.min(5, Math.floor((dbm+118)/10)+1));
         const barHtml = Array.from({length:5}, (_,i) =>
           '<span style="display:inline-block;width:7px;height:'+(9+i*4)+'px;margin-right:3px;vertical-align:bottom;background:'+
           (i<bars?'#20944e':'#bbb')+'"></span>').join('');
-        content = '<strong>MFR COMMS</strong><div style="margin-top:6px">Strongest: '+
+        content = '<strong>MFR COMMS · '+rfMode.toUpperCase()+'</strong><div style="margin-top:6px">Strongest: '+
           '<span style="color:'+mfrRadioColors[id]+';font-weight:bold">●</span> '+name+'</div>'+
           '<div>Predicted: <strong>'+dbm.toFixed(1)+' dBm</strong></div>'+
           '<div style="margin-top:5px">'+barHtml+'</div>';
@@ -4496,11 +4502,44 @@ function historicalPerimeterStyle() {
       content += '<div style="font-size:10px;color:#666;margin-top:7px">Calculated RF Level Prediction.</div>';
     } catch (error) {
       if (request !== mfrRadioRequest || !map.hasLayer(mfrRadioCoverage)) return;
-      content = '<strong>MFR COMMS</strong><div>Signal lookup unavailable. Check signal.bin.</div>';
+      content = '<strong>MFR COMMS · '+rfMode.toUpperCase()+'</strong><div>Signal lookup unavailable. Check signal.bin.</div>';
     }
     if (request !== mfrRadioRequest || !map.hasLayer(mfrRadioCoverage)) return;
     mfrRadioPopup = L.popup().setLatLng(latlng).setContent(content).openOn(map);
   }
+
+  // Compact RF mode control, visible only with an RF layer enabled.
+  let rfMode = 'portable';
+  try { if (localStorage.getItem('topotac-rf-mode') === 'mobile') rfMode = 'mobile'; } catch (_) {}
+  const rfControl = L.control({position:'topright'});
+  rfControl.onAdd = function () {
+    const el = L.DomUtil.create('div','rf-mode-control');
+    el.innerHTML = '<button type="button" data-mode="mobile">MOBILE</button><button type="button" data-mode="portable">PORTABLE</button>';
+    L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el);
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setRfMode(b.dataset.mode)));
+    return el;
+  };
+  rfControl.addTo(map);
+  function updateRfControl() {
+    const el = rfControl.getContainer();
+    el.hidden = !(map.hasLayer(gpRadioCoverage) || map.hasLayer(mfrRadioCoverage));
+    el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === rfMode)));
+  }
+  function setRfMode(mode) {
+    rfMode = mode;
+    try { localStorage.setItem('topotac-rf-mode', mode); } catch (_) {}
+    closeGpRadioPopup(); closeMfrRadioPopup();
+    gpSignalData = mfrSignalData = gpSignalLoading = mfrSignalLoading = null;
+    gpSignalUrl = 'radio/v2/GP/'+mode+'/signal.bin';
+    mfrSignalUrl = 'radio/v2/MFR/'+mode+'/signal.bin';
+    gpRadioCoverage.setUrl('radio/v2/GP/'+mode+'/coverage.png');
+    mfrRadioCoverage.setUrl('radio/v2/MFR/'+mode+'/coverage.png');
+    if (map.hasLayer(gpRadioCoverage)) loadGpSignal().catch(()=>{});
+    if (map.hasLayer(mfrRadioCoverage)) loadMfrSignal().catch(()=>{});
+    updateRfControl();
+  }
+  map.on('overlayadd overlayremove', updateRfControl);
+  setRfMode(rfMode);
 
   // Saved drawn lines have their own visibility checkbox.
   const drawnLineLayer = L.featureGroup().addTo(map);
