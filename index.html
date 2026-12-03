@@ -4514,7 +4514,7 @@ function historicalPerimeterStyle() {
   const rfControl = L.control({position:'topright'});
   rfControl.onAdd = function () {
     const el = L.DomUtil.create('div','rf-mode-control');
-    el.innerHTML = '<button type="button" data-mode="mobile">MOBILE</button><button type="button" data-mode="portable">PORTABLE</button>';
+    el.innerHTML = '<button type="button" data-mode="portable">PORTABLE</button><button type="button" data-mode="mobile">MOBILE</button>';
     L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el);
     el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setRfMode(b.dataset.mode)));
     return el;
