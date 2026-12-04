@@ -2138,9 +2138,9 @@ html, body {
  <div class="legend-entry"><i class="legend-line" style="height:3px;background:#ff8c00"></i>Josephine &amp; Jackson County (orange)</div>
  <div class="legend-entry"><i class="legend-line" style="height:3px;background:#111"></i>Oregon statewide (black)</div>
  <div class="legend-note">County colors may revert to their GIS server defaults if custom styling is unavailable. Statewide taxlots can be enabled as a backup.</div>
- <div class="legend-section">ODF TRANSPORTATION</div>
- <div class="legend-entry"><i class="legend-line" style="height:4px;background:#8a552a;border-top:1px solid #fff;border-bottom:1px solid #fff"></i>ODF statewide roads and road names</div>
- <div class="legend-note">Roads are rendered from the Oregon Department of Forestry transportation service. Road presence does not establish current condition, public access, or vehicle passability.</div>
+ <div class="legend-section">OR STATE ROADS</div>
+ <div class="legend-entry"><i class="legend-line" style="height:4px;background:#8a552a;border-top:1px solid #fff;border-bottom:1px solid #fff"></i>Oregon statewide roads and road names</div>
+ <div class="legend-note">Roads are rendered from an external statewide transportation data service. Road presence does not establish current condition, public access, or vehicle passability.</div>
  <div class="legend-section">RADIO COVERAGE — GP COMMS</div>
  <div class="legend-entry"><i class="legend-area" style="background:#ff0000"></i>Sexton — red</div>
  <div class="legend-entry"><i class="legend-area" style="background:#0000ff"></i>Isabelle — blue</div>
@@ -2154,7 +2154,8 @@ html, body {
  <div class="legend-section">OTHER FEATURES</div>
  <div class="legend-entry"><i class="legend-dot" style="background:#008CFF;border:2px solid white;border-radius:0;box-shadow:0 0 0 1px #777"></i>RAWS weather station</div>
  <div class="legend-entry"><i class="legend-area water"></i>USGS waterbody</div>
- <div class="legend-note">Basemaps, LiDAR hillshade, PLSS and taxlot overlays use service-rendered cartography; their appearance may change with zoom or source.</div>`;
+ <div class="legend-note">Basemaps, LiDAR hillshade, PLSS and taxlot overlays use service-rendered cartography; their appearance may change with zoom or source.</div>
+ <div class="legend-note">TOPOTAC is an independent mapping tool and is not affiliated with or endorsed by any government agency. This site relies on external data sources.</div>`;
   document.body.append(legend);
   function closeLegend() {
     legend.hidden = true;
@@ -4260,7 +4261,7 @@ function historicalPerimeterStyle() {
     const a=L.CRS.EPSG3857.project(nw),b=L.CRS.EPSG3857.project(se);
     const bbox=[a.x,b.y,b.x,a.y].join(',');
     const params=new URLSearchParams({bbox,bboxSR:'3857',imageSR:'3857',size:'256,256',format:'png32',transparent:'true',layers:'show:2,3',f:'image'});
-    tile.onload=()=>done(null,tile);tile.onerror=()=>done(new Error('ODF road tile unavailable'),tile);
+    tile.onload=()=>done(null,tile);tile.onerror=()=>done(new Error('State road tile unavailable'),tile);
     tile.src='https://gis.odf.oregon.gov/ags1/rest/services/WebMercator/Transportation/MapServer/export?'+params;
     return tile;
   };
