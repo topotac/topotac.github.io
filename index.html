@@ -2343,9 +2343,37 @@ html, body {
   map.createPane("topotacGeoPDFPane");
   map.getPane("topotacGeoPDFPane").style.zIndex = 350;
 
-  // Shared polygon outlines stay above private vector features.
+  // Private and team polygons share a renderer so acreage controls stacking.
   map.createPane("tcPolygonPane");
   map.getPane("tcPolygonPane").style.zIndex = 450;
+  map.createPane("ttSavedLinePane");
+  map.getPane("ttSavedLinePane").style.zIndex = 460;
+  map.createPane("ttPolygonDraftPane");
+  map.getPane("ttPolygonDraftPane").style.zIndex = 470;
+  let polygonOrderPending = false;
+  function schedulePolygonOrder() {
+    if (polygonOrderPending) return;
+    polygonOrderPending = true;
+    requestAnimationFrame(() => {
+      polygonOrderPending = false;
+      const paths = [];
+      map.eachLayer(layer => {
+        if (layer._ttPolygonOrder) paths.push(layer);
+      });
+      paths.sort((a,b) => b._ttPolygonOrder.area - a._ttPolygonOrder.area ||
+        a._ttPolygonOrder.group - b._ttPolygonOrder.group ||
+        a._ttPolygonOrder.part - b._ttPolygonOrder.part);
+      paths.forEach(path => path.bringToFront());
+    });
+  }
+  function registerPolygonPaths(vertices, paths) {
+    const area = acreage(vertices), group = L.stamp(paths[0]);
+    paths.forEach((path,part) => {
+      path._ttPolygonOrder = {area,group,part};
+      path.on('add', schedulePolygonOrder);
+    });
+    schedulePolygonOrder();
+  }
 
   // Personnel positions and labels above ordinary map labels, below popups.
   map.createPane('tcPersonnelPane');
@@ -5357,6 +5385,7 @@ clearGpxButton.addEventListener("click", function () {
         );
         const major = dotNumber % 5 === 0;
         dots.push(L.circleMarker(position, {
+          pane: "ttSavedLinePane",
           radius: major ? 4 : 2.5,
           color: "#171717",
           weight: 1,
@@ -5470,8 +5499,8 @@ clearGpxButton.addEventListener("click", function () {
   function renderDrawnLine(line) {
     // A broad, nearly transparent hit target makes saved lines easier to tap on phones.
     // Keep it underneath the normal 5px visible line and distance dots.
-    const tapTarget=L.polyline(line.vertices,{color:line.color,weight:24,opacity:0.001});
-    const poly=L.polyline(line.vertices,{color:line.color,weight:5,opacity:0.95});
+    const tapTarget=L.polyline(line.vertices,{pane:"ttSavedLinePane",color:line.color,weight:24,opacity:0.001});
+    const poly=L.polyline(line.vertices,{pane:"ttSavedLinePane",color:line.color,weight:5,opacity:0.95});
     const dotLayer=L.layerGroup(drawnLineDistanceDots(line.vertices));
     const lineDisplay=L.layerGroup([tapTarget,poly,dotLayer]).addTo(drawnLineLayer);
     const redraw=()=>{
@@ -6688,7 +6717,7 @@ clearGpxButton.addEventListener("click", function () {
     function button(d,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{try{await fn();}catch(e){status(e.message);alert(e.message);}};b.className='drawn-line-popup-button';d.querySelector('.drawn-line-popup-actions').append(b);}
     async function change(table,id,values){const g=group;if(!g)throw Error('Not connected');let q=values?client.from(table).update(values):client.from(table).delete();const rows=check(await q.eq('id',id).eq('group_id',g.group_id).select('id'));if(!rows.length)throw Error('No record changed');await refresh();}
     async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;try{const [ps,ls,us,pg]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id),client.from('shared_lines').select('*').eq('group_id',g.group_id),client.rpc('topotac_get_positions_v2',{p_group_id:g.group_id}),client.from('shared_polygons').select('*').eq('group_id',g.group_id)]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;layers.forEach((l,i)=>{if(i!==3||!pg.error)l.clearLayers();});for(const p of points){const d=popup('TEAM POINT',p.name||'Unnamed point');d.classList.add('tt-compact-point');const coords=document.createElement('div');coords.className='tt-point-coords';coords.textContent=toDDM(Math.abs(p.latitude))+(p.latitude>=0?' N':' S')+', '+toDDM(Math.abs(p.longitude))+(p.longitude>=0?' E':' W');d.insertBefore(coords,d.querySelector('.drawn-line-popup-actions'));itemAttribution(d,p);button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true,icon:L.divIcon({className:'tc-team-point',html:'<div class="tc-team-point-symbol">T</div>',iconSize:[23,23],iconAnchor:[11.5,11.5]})});updatePointLabel(m,p.name);m.bindPopup(d,{className:"tt-point-balloon",minWidth:0,maxWidth:205}).addTo(layers[0]);m.on('dragend',async()=>{try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
-    for(const l of lines){if(editing?.teamLine && editing.teamId===l.id)continue;const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup('TEAM LINE',l.name||'Unnamed line');itemAttribution(d,l);const item={teamLine:true,teamId:l.id,teamGroup:g.group_id,teamGeneration:epoch,name:l.name||'Line',color:lineColors[l.properties?.colorName]||lineColors.Orange,colorName:l.properties?.colorName||'Orange',vertices:coords.map(c=>({lat:c[1],lng:c[0]}))};button(d,'EDIT VERTICES',()=>startPolygon(item));button(d,'EXPORT GPX',()=>exportDrawnLineGpx(item));button(d,'HOSE LAY PROFILE',()=>{map.closePopup();openHoseProfile(item);});button(d,'LINE CONSTRUCTION PROFILE',()=>{map.closePopup();openLineConstructionProfile(item);});button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_lines',l.id,null);});const path=coords.map(c=>[c[1],c[0]]);const teamColor=lineColors[l.properties?.colorName]||'#ff861c';L.polyline(path,{color:'#171717',weight:9,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:'#fff',weight:7,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt'}).bindPopup(d).addTo(layers[1]);L.polyline(path,{color:teamColor,weight:22,opacity:0.001}).bindPopup(d).addTo(layers[1]);}
+    for(const l of lines){if(editing?.teamLine && editing.teamId===l.id)continue;const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup('TEAM LINE',l.name||'Unnamed line');itemAttribution(d,l);const item={teamLine:true,teamId:l.id,teamGroup:g.group_id,teamGeneration:epoch,name:l.name||'Line',color:lineColors[l.properties?.colorName]||lineColors.Orange,colorName:l.properties?.colorName||'Orange',vertices:coords.map(c=>({lat:c[1],lng:c[0]}))};button(d,'EDIT VERTICES',()=>startPolygon(item));button(d,'EXPORT GPX',()=>exportDrawnLineGpx(item));button(d,'HOSE LAY PROFILE',()=>{map.closePopup();openHoseProfile(item);});button(d,'LINE CONSTRUCTION PROFILE',()=>{map.closePopup();openLineConstructionProfile(item);});button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_lines',l.id,null);});const path=coords.map(c=>[c[1],c[0]]);const teamColor=lineColors[l.properties?.colorName]||'#ff861c';L.polyline(path,{pane:"ttSavedLinePane",color:'#171717',weight:9,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{pane:"ttSavedLinePane",color:'#fff',weight:7,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{pane:"ttSavedLinePane",color:teamColor,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt'}).bindPopup(d).addTo(layers[1]);L.polyline(path,{pane:"ttSavedLinePane",color:teamColor,weight:22,opacity:0.001}).bindPopup(d).addTo(layers[1]);}
     if(!pg.error){for(const row of pg.data||[]){
       const ring=row.geometry?.coordinates?.[0];
       if(row.geometry?.type!=='Polygon'||!Array.isArray(row.geometry.coordinates)||row.geometry.coordinates.length!==1||!Array.isArray(ring)||ring.length<4||!ring.every(c=>Array.isArray(c)&&validPolygonVertex({lng:c[0],lat:c[1]})))continue;
@@ -6704,9 +6733,10 @@ clearGpxButton.addEventListener("click", function () {
       button(d,'EXPORT GPX',()=>exportDrawnLineGpx({...p,vertices:[...vertices,vertices[0]]}));
       button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this polygon for everyone in the team?'))await change('shared_polygons',row.id,null);});
       const pane='tcPolygonPane';
-      L.polygon(vertices,{pane,color:'#171717',weight:9,opacity:1,fill:false,interactive:false}).addTo(layers[3]);
-      L.polygon(vertices,{pane,color:'#fff',weight:7,opacity:1,fill:false,interactive:false}).addTo(layers[3]);
+      const outer=L.polygon(vertices,{pane,color:'#171717',weight:9,opacity:1,fill:false,interactive:false}).addTo(layers[3]);
+      const inner=L.polygon(vertices,{pane,color:'#fff',weight:7,opacity:1,fill:false,interactive:false}).addTo(layers[3]);
       const shape=L.polygon(vertices,{pane,color,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt',fillOpacity:opacity,bubblingMouseEvents:false}).addTo(layers[3]);
+      registerPolygonPaths(vertices,[outer,inner,shape]);
       const label=document.createElement('span');label.textContent=shortPointName(p.name);if(label.textContent)shape.bindTooltip(label,{permanent:true,direction:'center',className:'tt-polygon-label',interactive:false});shape.bindPopup(d);
     }}
     personnelUnits=units;renderPersonnel();if(pg.error)throw pg.error;status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{refreshing=false;if(pending){pending=false;refresh();}}}
@@ -6766,7 +6796,7 @@ clearGpxButton.addEventListener("click", function () {
   }
   function savePolygons(){try{localStorage.setItem(polygonKey,JSON.stringify(polygons));}catch(e){alert('Polygon changes could not be saved to browser storage.');}}
   function polygonStats(v){return acreage(v).toFixed(2)+' acres · '+Math.round(lineLengthMeters([...v,v[0]])*3.28084).toLocaleString()+' ft perimeter';}
-  function renderPolygons(){polygonLayer.clearLayers();for(const p of polygons){if(p===editing)continue;const shape=L.polygon(p.vertices,{color:p.color,weight:3,opacity:1,fillOpacity:p.opacity,bubblingMouseEvents:false}).addTo(polygonLayer);const label=document.createElement('span');label.textContent=shortPointName(p.name);if(label.textContent)shape.bindTooltip(label,{permanent:true,direction:'center',className:'tt-polygon-label',interactive:false});const d=document.createElement('div');d.className='drawn-line-popup-actions';const title=document.createElement('strong');title.textContent=p.name;const stats=document.createElement('div');stats.textContent=polygonStats(p.vertices);d.append(title,stats);for(const [name,fn] of [['EDIT POLYGON',()=>startPolygon(p)],['EXPORT GPX',()=>exportDrawnLineGpx({...p,vertices:[...p.vertices,p.vertices[0]]})],['DELETE',()=>{if(confirm('Delete this polygon?')){polygons=polygons.filter(x=>x!==p);savePolygons();renderPolygons();}}]]){const b=document.createElement('button');b.className='drawn-line-popup-button';b.textContent=name;b.onclick=fn;d.append(b);}shape.bindPopup(d);shape.on('popupopen',()=>{const old=d.querySelector('.tc-share');if(old)old.remove();if(tc.connected()){const b=document.createElement('button');b.className='tc-share drawn-line-popup-button';b.textContent='SHARE WITH TEAM';b.onclick=()=>tc.share('polygon',p);d.append(b);}});}}
+  function renderPolygons(){polygonLayer.clearLayers();for(const p of polygons){if(p===editing)continue;const shape=L.polygon(p.vertices,{pane:"tcPolygonPane",color:p.color,weight:3,opacity:1,fillOpacity:p.opacity,bubblingMouseEvents:false}).addTo(polygonLayer);registerPolygonPaths(p.vertices,[shape]);const label=document.createElement('span');label.textContent=shortPointName(p.name);if(label.textContent)shape.bindTooltip(label,{permanent:true,direction:'center',className:'tt-polygon-label',interactive:false});const d=document.createElement('div');d.className='drawn-line-popup-actions';const title=document.createElement('strong');title.textContent=p.name;const stats=document.createElement('div');stats.textContent=polygonStats(p.vertices);d.append(title,stats);for(const [name,fn] of [['EDIT POLYGON',()=>startPolygon(p)],['EXPORT GPX',()=>exportDrawnLineGpx({...p,vertices:[...p.vertices,p.vertices[0]]})],['DELETE',()=>{if(confirm('Delete this polygon?')){polygons=polygons.filter(x=>x!==p);savePolygons();renderPolygons();}}]]){const b=document.createElement('button');b.className='drawn-line-popup-button';b.textContent=name;b.onclick=fn;d.append(b);}shape.bindPopup(d);shape.on('popupopen',()=>{const old=d.querySelector('.tc-share');if(old)old.remove();if(tc.connected()){const b=document.createElement('button');b.className='tc-share drawn-line-popup-button';b.textContent='SHARE WITH TEAM';b.onclick=()=>tc.share('polygon',p);d.append(b);}});}}
   function rememberPolygonCorners() {
     polygonUndoStack.push(corners.map(v=>({...v})));
   }
@@ -6775,8 +6805,8 @@ clearGpxButton.addEventListener("click", function () {
     handles.clearLayers();
     const color=editing?.teamLine?editing.color:fp('polygonColor').value, opacity=Number(fp('polygonOpacity').value)/100;
     fp('polygonOpacityText').textContent=Math.round(opacity*100)+'%';
-    if(!editing?.teamLine && corners.length>=3) L.polygon(corners,{color,weight:3,fillOpacity:opacity,interactive:false}).addTo(polygonDraft);
-    else if(corners.length>1) L.polyline(corners,{color,weight:3,interactive:false}).addTo(polygonDraft);
+    if(!editing?.teamLine && corners.length>=3) L.polygon(corners,{pane:"ttPolygonDraftPane",color,weight:3,fillOpacity:opacity,interactive:false}).addTo(polygonDraft);
+    else if(corners.length>1) L.polyline(corners,{pane:"ttPolygonDraftPane",color,weight:3,interactive:false}).addTo(polygonDraft);
     if(editing) corners.forEach((v,i)=>{
       if(editing.teamLine && i===corners.length-1)return;
       const next=corners[(i+1)%corners.length];
