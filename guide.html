@@ -219,7 +219,7 @@ header .actions, .rf-actions {
   width: min(1050px, calc(100% - 32px));
   margin: 16px auto 0;
 }
-header .actions .button, .rf-actions .button {
+header .actions .button, .rf-actions .button, main > .actions .button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -231,7 +231,7 @@ header .actions .button, .rf-actions .button {
   color: white;
 }
 @media (max-width: 600px) {
-  header .actions, .rf-actions { flex-direction: column; align-items: flex-start; }
+  header .actions, .rf-actions, main > .actions { flex-direction: column; align-items: flex-start; }
 }
 </style>
 </head>
@@ -270,9 +270,7 @@ header .actions .button, .rf-actions .button {
 </div>
 </header>
 <div class="rf-actions">
-<a class="button" href="rf.html">RF Coverage Test</a>
-<a class="button" href="rf2.html">RF 2 — No Address Search</a>
-<a class="button" href="rf3.html">RF 3 — Full Features</a>
+<a class="button" href="rf3.html">RF COVERAGE MAP</a>
 </div>
 <main>
 <nav class="guide-quick-nav" aria-label="Guide section quick navigation">
@@ -283,7 +281,7 @@ header .actions .button, .rf-actions .button {
 <a href="#geopdf-import">GEOPDF Import — local incident and terrain maps</a>
 <a href="#layers">Base maps and terrain</a>
 <a href="#land-survey-and-natural-features">Land-survey and natural features</a>
-<a href="#odf-statewide-roads">ODF Statewide Roads</a>
+<a href="#statewide-roads">OR State Roads</a>
 <a href="#address-search">Address search</a>
 <a href="#tax-lots-and-parcel-addresses">Tax lots and parcel addresses</a>
 <a href="#fire-and-weather-overlays">Fire and weather overlays</a>
@@ -336,7 +334,7 @@ header .actions .button, .rf-actions .button {
 </li>
 <li><strong>MFR COMMS</strong><span class="layer-description"> — Medford portable/mobile talk-back coverage.</span>
 </li>
-<li><strong>OR State Roads</strong><span class="layer-description"> — ODF roads and road names; visible at zoom 12–19 when enabled.</span>
+<li><strong>OR State Roads</strong><span class="layer-description"> — statewide roads and road names; visible at zoom 12–19 when enabled.</span>
 </li>
 <li><strong>OR TRS</strong><span class="layer-description"> — Township, range, and section boundaries.</span>
 </li>
@@ -530,11 +528,10 @@ header .actions .button, .rf-actions .button {
 </svg>
 <div>
 <h3>OR Public Land</h3>
-<p>Oregon Department of Forestry ownership overlay.</p>
+<p>Public land ownership overlay.</p>
 </div>
 </div>
-      Displays public land ownership information from the Oregon Department
-      of Forestry map service. Use it to compare mapped ownership areas
+      Displays mapped public land ownership information. Use it to compare mapped ownership areas
       with roads, terrain, and PLSS sections. Coverage and categories depend
       on the source data. This layer is a general reference, not a legal
       property boundary or proof of public access.
@@ -552,15 +549,14 @@ header .actions .button, .rf-actions .button {
 <p>USGS mapped waterbodies.</p>
 </div>
 </div>
-      The layer displays qualifying mapped lakes and ponds (at least approximately ¼ acre) in Jackson
-      and Josephine counties. At zoom 9 and higher, waterbody polygons load for the current
+      The layer displays qualifying mapped lakes and ponds (at least approximately ¼ acre) nationwide, where source data is available. At zoom 9 and higher, waterbody polygons load for the current
       map view; click a polygon for the attributes provided.
     </section>
 </div>
-<h2 class="section-title" id="odf-statewide-roads">ODF Statewide Roads</h2>
+<h2 class="section-title" id="statewide-roads">OR State Roads</h2>
 <section class="card">
 <h3>Road network and labels</h3>
-<p>Enable <strong>ODF Statewide Roads</strong> in the upper-right layer menu. Roads and road names from the Oregon Department of Forestry transportation map service appear at <strong>zoom 12 and closer</strong> (through zoom 19). The checkbox can stay on while zoomed farther out; the roads automatically disappear below zoom 12 and return when you zoom back in.</p>
+<p>Enable <strong>OR State Roads</strong> in the upper-right layer menu. Mapped roads and road names appear at <strong>zoom 12 and closer</strong> (through zoom 19). The checkbox can stay on while zoomed farther out; the roads automatically disappear below zoom 12 and return when you zoom back in.</p>
 <p>The overlay is drawn above the thematic map layers for readability. Roads shown on the map are not proof of public access, current road conditions, or passability for emergency vehicles.</p>
 </section>
 <h2 class="section-title" id="address-search">Address search</h2>
@@ -763,7 +759,7 @@ header .actions .button, .rf-actions .button {
 </div>
 <h2 class="section-title" id="how-map-data-is-loaded">How map data is loaded</h2>
 <section class="card">
-<p><strong>Visible-area requests:</strong> Base maps request tiles around the current view. OR LiDAR, ODF Statewide Roads, OR Public Land, OR TRS, and the three taxlot layers request images for the visible extent. LiDAR and ODF roads are shown only at zoom 12–19 when checked. Taxlot boundaries display at zoom 14 or higher; statewide situs-address labels appear at zoom 16 or higher. US Current Fires and Lakes/Ponds ¼ Acre+ query the visible area at zoom 9 or higher; their source services are not restricted to Oregon.</p>
+<p><strong>Visible-area requests:</strong> Base maps request tiles around the current view. OR LiDAR, OR State Roads, OR Public Land, OR TRS, and the three taxlot layers request images for the visible extent. LiDAR and statewide roads are shown only at zoom 12–19 when checked. Taxlot boundaries display at zoom 14 or higher; statewide situs-address labels appear at zoom 16 or higher. US Current Fires and Lakes/Ponds ¼ Acre+ query the visible area at zoom 9 or higher; their source services are not restricted to Oregon.</p>
 <p><strong>Oregon-filtered requests:</strong> OR Historical Fires queries Oregon incident records from 2020 onward, within the visible map extent at zoom 9 or higher. OR New Fires (24Hr) and OR RAWS WX retrieve statewide Oregon point data regardless of zoom. US Air Quality (AQI) loads estimated air-quality regions for the current view while enabled.</p>
 <p><strong>NGFS requests:</strong> The enabled-by-default satellite layer queries the visible area using the western CONUS feed and a rolling 24-hour window. See <a href="#ngfs-detections">NGFS Detections</a> for refresh behavior and limitations.</p>
 <p><strong>On-demand requests:</strong> County parcel details are queried on map clicks at zoom 14+ when the relevant county layer is enabled; the statewide taxlot layer does not provide clickable parcel-detail balloons. GPS situs addresses are queried independently of layer visibility for the reported GPS position. GPX files are read locally. Saved GeoPDF maps use browser-local tiles after conversion.</p>
@@ -777,7 +773,7 @@ header .actions .button, .rf-actions .button {
 <p>TopoTac retrieves terrain elevations and automatically recommends the lowest modeled <strong>Pump Flowing PSI</strong> that supports at least <strong>10 GPM @ 30 PSI at every gated wye</strong>. The most demanding wye governs the AUTO recommendation; it may not be the final wye.</p>
 <p>Enter a different <strong>Pump Flowing PSI</strong> or <strong>Pump Shutoff PSI</strong> and tap <strong>CALCULATE</strong> to use MANUAL mode. Entering either pressure estimates the other using the MARK-3 reference model at 10 GPM. Flowing pressure accepts <strong>25–380 PSI</strong>; the initial field shows 125 PSI before AUTO runs. Shutoff pressure is a modeled estimate, not a measured setting.</p>
 <p>If AUTO cannot meet the 10 GPM target at every wye, it selects the highest modeled MARK-3 pressure still supporting 10 GPM (approximately <strong>346 PSI</strong>) and displays <strong>TARGET NOT MET</strong>. The dashboard reports the first wye below minimum flow; when all pass, it identifies the lowest-flow wye.</p>
-<p>Hose length snaps to complete 100-ft lengths: <strong>50 ft or less rounds down</strong>; more than 50 ft rounds up (723′ becomes 700′; 762′ becomes 800′). When rounding up, the last hose extends along the final drawn segment. Hose lays must be <strong>100–10,000 ft</strong> after snapping.</p>
+<p>Hose length is rounded to complete 100-ft lengths. When rounding up, the last hose extends along the final drawn segment. Hose lays must be <strong>100–10,000 ft</strong> after snapping.</p>
 <p>Select <strong>DOGAMI (Oregon)</strong> for Oregon LiDAR elevation data or <strong>USGS 3DEP (nationwide)</strong>. Outside Oregon, USGS is selected automatically. All terrain samples, wyes, and pressure calculations use <strong>100-ft stations</strong>. Wait for the loading status to finish.</p>
 <div class="callout"><strong>Internet required for elevation retrieval.</strong> If DOGAMI is unavailable, try USGS 3DEP. Missing terrain data may prevent a reliable profile.</div>
 </section>
@@ -787,7 +783,7 @@ header .actions .button, .rf-actions .button {
 <p><strong>AF = Available Flow:</strong> Estimated flow at the wye while maintaining 30 PSI (<strong>AF:5G@30P</strong>). Below 10 GPM appears red. Each wye is evaluated independently using the MARK-3 pump curve.</p>
 <p><strong>SL = Slope:</strong> Grade between wyes. Positive is uphill; negative is downhill (<strong>SL:-45%</strong>).</p>
 <p><strong>EG = Elevation Gain:</strong> Elevation difference from the pump. Positive is higher; negative is lower (<strong>EG:+167'</strong>).</p>
-<p><strong>Hose Length:</strong> Rounded to 100-ft increments (50 ft or less rounds down; over 50 ft rounds up). All calculations use 100-ft intervals.</p>
+<p><strong>Hose Length:</strong> Rounded to 100-ft increments. All calculations use 100-ft intervals.</p>
 <p><strong>Calculations:</strong> Assume 1½-inch hose, gated wyes every 100 ft, and MARK-3 pump performance. AUTO recommends pump pressure to achieve at least 10 GPM @ 30 PSI at every wye, within pump limits. MANUAL uses your selected pressure. Downstream laterals and nozzles are excluded.</p>
 <div class="callout"><strong>CHART SCROLLS HORIZONTALLY ↔</strong>
 <p>Swipe sideways or use the scrollbar beneath the chart to view all wyes and labels on long hose lays.</p>
@@ -945,7 +941,7 @@ header .actions .button, .rf-actions .button {
     </p>
 </section>
 <div class="actions">
-<a class="button primary" href="index.html">
+<a class="button" href="index.html">
       ← Return to TOPOTAC
     </a>
 <a class="button" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
@@ -954,14 +950,8 @@ header .actions .button, .rf-actions .button {
 </div>
 </main>
 <footer>
-<p>
-    TOPOTAC · Tactical Mapping System Guide
-  </p>
-<p>
-    Map layers rely on external data services. Availability, accuracy,
-    coverage, and update timing are controlled by their respective providers.
-  </p>
-<a href="index.html">Open Map</a>
+<p style="margin:0 0 8px;color:var(--text);font-weight:bold;">CONTACT - bluefincnc (at) gmail dot com</p>
+<p style="margin:0;">This site relies on external data sources.</p>
 </footer>
 </body>
 </html>
