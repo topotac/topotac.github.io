@@ -57,6 +57,8 @@ header::after {
 .brand-target { width: 62px; height: 62px; flex: 0 0 62px; color: #ff861c; }
 .brand-name { margin: 0; font-size: clamp(2.7rem, 8vw, 5rem); line-height: 1; letter-spacing: -.045em; font-weight: 800; }
 .brand-name .tac { color: #ff861c; }
+.brand-name { flex: 0 1 560px; min-width: 0; }
+.brand-wordmark { display: block; width: 100%; height: auto; overflow: visible; }
 .brand-subtitle { margin: 16px 0 0; font-size: clamp(.85rem, 2vw, 1.08rem); font-weight: 700; letter-spacing: .16em; color: #fff; }
 .brand-divider { width: min(460px, 100%); height: 1px; background: #484848; margin: 18px 0 12px; }
 .brand-tagline { margin: 0; font-size: .8rem; letter-spacing: .12em; color: #bcbcbc; font-weight: 600; }
@@ -218,7 +220,17 @@ footer a { margin-right: 14px; }
 <circle cx="32" cy="32" fill="currentColor" r="3.5"></circle>
 <path d="M32 2v15 M32 47v15 M2 32h15 M47 32h15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"></path>
 </svg>
-<h1 class="brand-name"><span>TOPO</span><span class="tac">TAC</span></h1>
+<h1 class="brand-name" aria-label="TOPOTAC"><svg class="brand-wordmark" viewBox="0 0 1000 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<g fill="#ffffff">
+<path d="M0 0H140V21H81V100H60V21H0Z"/>
+<path fill-rule="evenodd" d="M170 0H263Q288 0 288 26V74Q288 100 263 100H170Q145 100 145 74V26Q145 0 170 0ZM170 22Q167 22 167 26V74Q167 78 171 78H262Q266 78 266 74V26Q266 22 262 22Z"/>
+<path d="M296 0H406Q432 0 432 30Q432 60 406 60H318V100H296V38H406Q412 38 412 30Q412 21 406 21H296Z"/>
+<path fill-rule="evenodd" d="M462 0H555Q580 0 580 26V74Q580 100 555 100H462Q437 100 437 74V26Q437 0 462 0ZM462 22Q459 22 459 26V74Q459 78 463 78H554Q558 78 558 74V26Q558 22 554 22Z"/>
+</g><g fill="#ff7900">
+<path d="M585 0H725V21H666V100H645V21H585Z"/>
+<path d="M680 100L757 8Q765 -3 776 0Q784 1 790 8L870 100H843L828 82H735L752 61H810L774 18L707 100Z"/>
+<path d="M1000 0H889Q862 0 862 27V73Q862 100 889 100H1000V78H889Q884 78 884 73V27Q884 21 889 21H1000Z"/>
+</g></svg></h1>
 </div>
 <div class="brand-subtitle">TACTICAL MAPPING SYSTEM</div>
 <div class="brand-divider">
