@@ -1847,7 +1847,7 @@ html, body {
 
 <button id="featuresButton" type="button" aria-pressed="false">FEATURES</button>
 <div id="featuresMenu" hidden><button id="featurePoint">POINT</button><button id="featureLine">LINE</button><button id="featurePolygon">POLYGON</button></div>
-<div id="polygonPanel" hidden><div id="polygonHint"></div><label>Name<input id="polygonName" maxlength="100"></label><label>Color<select id="polygonColor"><option value="#ff861c">Orange</option><option value="#e12626">Red</option><option value="#1877f2">Blue</option><option value="#16803c">Green</option><option value="#171717">Black</option></select></label><label>Fill opacity <span id="polygonOpacityText">20%</span><input id="polygonOpacity" type="range" min="0" max="100" step="5" value="20"></label><button id="polygonUndo">UNDO</button><button id="polygonFinish">FINISH</button><button id="polygonCancel">CANCEL</button><button id="polygonDeleteAll">DELETE ALL POLYGONS</button></div>
+<div id="polygonPanel" hidden><div id="polygonHint"></div><label>Name<input id="polygonName" maxlength="100"></label><label>Color<select id="polygonColor"><option value="#ff861c">Orange</option><option value="#e12626">Red</option><option value="#ffdf00">Yellow</option><option value="#16803c">Green</option><option value="#1877f2">Blue</option><option value="#9333ea">Purple</option><option value="#ff69b4">Pink</option><option value="#171717">Black</option><option value="#ffffff">White</option><option value="#00d9e8">Cyan</option></select></label><label>Fill opacity <span id="polygonOpacityText">20%</span><input id="polygonOpacity" type="range" min="0" max="100" step="5" value="20"></label><button id="polygonUndo">UNDO</button><button id="polygonFinish">FINISH</button><button id="polygonCancel">CANCEL</button><button id="polygonDeleteAll">DELETE ALL POLYGONS</button></div>
 <button id="addPointButton" class="point-button" type="button" aria-pressed="false">ADD POINT</button>
 <button id="drawLineButton" class="point-button" type="button" aria-pressed="false">DRAW LINE</button>
 <div id="pointActionsPanel" hidden role="group" aria-label="Marked point tools">
@@ -1918,7 +1918,7 @@ html, body {
   <form id="lineSaveForm" style="background:#fff;color:#171717;border-radius:10px;padding:18px;width:min(340px,100%);box-sizing:border-box;box-shadow:0 8px 32px #0005;display:grid;gap:10px">
     <strong id="lineSaveTitle">Save line</strong>
     <label for="lineNameInput">Line name</label><input id="lineNameInput" maxlength="100" required style="padding:9px;font-size:16px;width:100%;box-sizing:border-box" />
-    <label for="lineColorSelect">Line color</label><select id="lineColorSelect" style="padding:9px;font-size:16px;width:100%"><option>Orange</option><option>Red</option><option>Blue</option><option>Black</option></select>
+    <label for="lineColorSelect">Line color</label><select id="lineColorSelect" style="padding:9px;font-size:16px;width:100%"><option>Orange</option><option>Red</option><option>Yellow</option><option>Green</option><option>Blue</option><option>Purple</option><option>Pink</option><option>Black</option><option>White</option><option>Cyan</option></select>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button id="lineSaveCancel" type="button" style="padding:9px 14px">CANCEL</button><button type="submit" style="padding:9px 14px">SAVE LINE</button></div>
   </form>
 </div>
@@ -5202,7 +5202,7 @@ clearGpxButton.addEventListener("click", function () {
   const lineCancelButton = document.getElementById("lineCancelButton");
   const lineDeleteAllButton = document.getElementById("lineDeleteAllButton");
   const draftLineLayer = L.layerGroup().addTo(map);
-  const lineColors = {Orange:"#ff861c",Red:"#e12626",Blue:"#1877f2",Black:"#171717"};
+  const lineColors = {Orange:"#ff861c",Red:"#e12626",Yellow:"#ffdf00",Green:"#16803c",Blue:"#1877f2",Purple:"#9333ea",Pink:"#ff69b4",Black:"#171717",White:"#ffffff",Cyan:"#00d9e8"};
   let drawnLines = [], nextDrawnLineId = 1, lineDrawingActive = false, draftVertices = [];
   function updateDeleteAllLinesButton() {
     lineDeleteAllButton.disabled = drawnLines.length === 0;
@@ -6655,7 +6655,7 @@ clearGpxButton.addEventListener("click", function () {
       if(row.geometry?.type!=='Polygon'||!Array.isArray(row.geometry.coordinates)||row.geometry.coordinates.length!==1||!Array.isArray(ring)||ring.length<4||!ring.every(c=>Array.isArray(c)&&validPolygonVertex({lng:c[0],lat:c[1]})))continue;
       if(ring[0][0]!==ring.at(-1)[0]||ring[0][1]!==ring.at(-1)[1])continue;
       const vertices=ring.slice(0,-1).map(c=>({lat:c[1],lng:c[0]}));
-      const color=['#ff861c','#e12626','#1877f2','#16803c','#171717'].includes(row.properties?.color)?row.properties.color:'#ff861c';
+      const color=Object.values(lineColors).includes(row.properties?.color)?row.properties.color:'#ff861c';
       const opacity=Number.isFinite(row.properties?.opacity)?Math.max(0,Math.min(1,row.properties.opacity)):0.2;
       const p={name:row.name,color,opacity,vertices,teamId:row.id,teamGroup:g.group_id,teamGeneration:epoch};
       if(editing?.teamId===row.id)continue;
