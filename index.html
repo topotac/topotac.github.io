@@ -187,7 +187,12 @@ html, body {
   border-radius: 6px;
   box-shadow: 0 1px 6px #777;
   font-size: 12px;
-  display: none !important;
+  display: none;
+}
+#toolsDrawer #gpxStatus {
+  position: static; grid-column: 1 / -1; max-width: 100%;
+  background: #292929; color: #fff; box-shadow: none;
+  overflow-wrap: anywhere;
 }
 .gpx-start-marker, .gpx-end-marker {
   width: 12px;
@@ -2192,7 +2197,7 @@ html, body {
   document.body.append(saveGpsButton, gpsStatsButton, gpsStatsPanel);
   const groups = [
     ['GPS & TRACKING', ['addressSearchButton', 'clearTrackButton', 'saveGpsButton', 'gpsStatsButton', 'gpsCoordinates', 'gpsStatsPanel']],
-    ['GPX FILES', ['gpxImportButton', 'clearGpxButton']],
+    ['GPX FILES', ['gpxImportButton', 'clearGpxButton', 'gpxStatus']],
     ['MEASURE', ['measureAreaButton', 'clearMeasureButton', 'measureStatus']]
   ];
   groups.forEach(([heading, ids]) => {
@@ -2399,7 +2404,7 @@ html, body {
   function mirClose(){mirModal.hidden=true;}
   document.getElementById('mirClose').addEventListener('click',mirClose);
   document.getElementById('mirCloseTop').addEventListener('click',mirClose);
-  mirFields.forEach(el=>el.addEventListener(el.type==='checkbox'?'change':'input',function(){mirDirty=true;mirState.textContent='UNSAVED CHANGES';}));
+  mirFields.forEach(el=>el.addEventListener(el.type==='checkbox'?'change':'input',function(){mirDirty=true;mirState.textContent='UNSAVED — lost if page reloads';}));
   document.getElementById('mirClear').addEventListener('click',function(){if(!confirm('Clear all MIR entries? This cannot be undone.'))return;mirFields.forEach(el=>{if(el.type==='checkbox')el.checked=false;else el.value='';});mirDirty=false;mirState.textContent='FORM CLEARED';mirBody.scrollTop=0;});
   function mirVal(id){const el=document.getElementById(id);return el.type==='checkbox'?el.checked:el.value.trim();}
   function mirSelected(items){return items.filter(item=>mirVal(item[0])).map(item=>item[1]);}
@@ -2413,7 +2418,7 @@ html, body {
       const nextPage=()=>{footer();doc.addPage();page++;y=35;};
       const ensure=(height)=>{if(y+height>739)nextPage();};
       const section=(num,title)=>{ensure(28);doc.setFillColor(226,226,226);doc.rect(M,y-12,contentW,20,'F');text(num+'. '+title,M+6,y+2,10,true);y+=22;};
-      const field=(label,value)=>{const valueText=String(value||'');doc.setFont('helvetica','normal');doc.setFontSize(9);const lines=doc.splitTextToSize(valueText||' ',contentW-15);const height=14+Math.max(1,lines.length)*12+5;ensure(height);text(label,M+3,y,8,true);y+=13;lines.forEach(line=>{text(line,M+8,y,9);y+=12;});y+=5;};
+      const field=(label,value)=>{const valueText=String(value||'');doc.setFont('helvetica','normal');doc.setFontSize(9);const lines=doc.splitTextToSize(valueText||' ',contentW-15);ensure(30);text(label,M+3,y,8,true);y+=13;lines.forEach(line=>{if(y+12>739){nextPage();text(label+' (continued)',M+3,y,8,true);y+=13;}text(line,M+8,y,9);y+=12;});y+=5;};
       const checks=(label,items)=>field(label,items.length?items.join('  |  '):'');
       doc.setFontSize(13);doc.text('MEDICAL PLAN (ICS 206 WF)',W/2,y,{align:'center'});y+=17;
       doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('Medical Incident Report',W/2,y,{align:'center'});y+=15;
@@ -3048,7 +3053,8 @@ function updatePublicLand() {
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const externalSignal = options.signal;
     const onAbort = () => controller.abort();
-    if (externalSignal) externalSignal.addEventListener('abort', onAbort, {once:true});
+    if (externalSignal?.aborted) controller.abort();
+    else if (externalSignal) externalSignal.addEventListener('abort', onAbort, {once:true});
     try {
       const response = await fetch(url, {...options, signal:controller.signal, cache:'no-store'});
       if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -4379,18 +4385,60 @@ function historicalPerimeterStyle() {
   let gpSignalData = null, gpSignalLoading = null, gpRadioPopup = null;
   let gpRadioRequest = 0;
 
+  // Bound RF downloads, including reading the response body.
+  async function fetchRfBuffer(url, timeoutMs = 20000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, {signal: controller.signal});
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return await response.arrayBuffer();
+    } finally { clearTimeout(timer); }
+  }
+
+  function rfSignalContent(data, latlng, bounds, width, height, names, colors, region) {
+    let content;
+      const north = bounds.getNorth(), south = bounds.getSouth();
+      const west = bounds.getWest(), east = bounds.getEast();
+      const col = Math.min(width-1, Math.max(0,
+        Math.floor((latlng.lng-west)/(east-west)*width)));
+      const row = Math.min(height-1, Math.max(0,
+        Math.floor((north-latlng.lat)/(north-south)*height)));
+      const offset = (row*width+col)*3;
+      const id = data.getUint8(offset);
+      const tenths = data.getInt16(offset+1, true);
+      if (!id || tenths === -32768 || tenths < -1180) {
+        content = '<strong>'+region+' COMMS · '+rfMode.toUpperCase()+'</strong><div>No predicted coverage at or above −118 dBm</div>';
+      } else {
+        const name = names[id] || "Unknown repeater";
+        const dbm = tenths / 10;
+        // Indicative bars only; no radio measurement or calibrated receiver grading.
+        const bars = tenths >= -880 ? 5 : tenths >= -980 ? 4 : tenths >= -1080 ? 3 : tenths >= -1130 ? 2 : 1;
+        const barHtml = Array.from({length:5}, (_,i) =>
+          '<span style="display:inline-block;width:7px;height:'+(9+i*4)+'px;margin-right:3px;vertical-align:bottom;background:'+
+          (i<bars?'#20944e':'#bbb')+'"></span>').join('');
+        content = '<strong>'+region+' COMMS · '+rfMode.toUpperCase()+'</strong><div style="margin-top:6px">Strongest: '+
+          '<span style="color:'+colors[id]+';font-weight:bold">●</span> '+name+'</div>'+
+          '<div>Predicted: <strong>'+dbm.toFixed(1)+' dBm</strong></div>'+
+          '<div style="margin-top:5px">'+barHtml+'</div>';
+      }
+      content += '<div style="font-size:10px;color:#666;margin-top:7px">Calculated RF Level Prediction.</div>';
+    return content;
+  }
+
+  async function readRfSignal(url, width, height, region = "") {
+    const buffer = await fetchRfBuffer(url);
+    if (buffer.byteLength !== width * height * 3)
+      throw new Error("Unexpected " + (region ? region + " " : "") + "signal file size: " + buffer.byteLength);
+    return new DataView(buffer);
+  }
+
   function loadGpSignal() {
     if (gpSignalData) return Promise.resolve(gpSignalData);
     if (gpSignalLoading) return gpSignalLoading;
     const url = gpSignalUrl;
-    const pending = fetch(url).then(response => {
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      return response.arrayBuffer();
-    }).then(buffer => {
-      if (buffer.byteLength !== gpRadioWidth * gpRadioHeight * 3)
-        throw new Error("Unexpected signal file size: " + buffer.byteLength);
-      const view = new DataView(buffer);
-      if (url === gpSignalUrl) gpSignalData = view;
+    const pending = readRfSignal(url, gpRadioWidth, gpRadioHeight, "").then(view => {
+      if (url === gpSignalUrl && gpSignalLoading === pending) gpSignalData = view;
       return view;
     }).catch(error => {
       console.warn("GP radio lookup unavailable:", error);
@@ -4420,31 +4468,7 @@ function historicalPerimeterStyle() {
       const data = await loadGpSignal();
       if (request !== gpRadioRequest || !map.hasLayer(gpRadioCoverage) ||
           pointPlacementActive || lineDrawingActive || measureActive) return;
-      const north = gpRadioBounds.getNorth(), south = gpRadioBounds.getSouth();
-      const west = gpRadioBounds.getWest(), east = gpRadioBounds.getEast();
-      const col = Math.min(gpRadioWidth-1, Math.max(0,
-        Math.floor((latlng.lng-west)/(east-west)*gpRadioWidth)));
-      const row = Math.min(gpRadioHeight-1, Math.max(0,
-        Math.floor((north-latlng.lat)/(north-south)*gpRadioHeight)));
-      const offset = (row*gpRadioWidth+col)*3;
-      const id = data.getUint8(offset);
-      const tenths = data.getInt16(offset+1, true);
-      if (!id || tenths === -32768 || tenths < -1180) {
-        content = '<strong>GP COMMS · '+rfMode.toUpperCase()+'</strong><div>No predicted coverage at or above −118 dBm</div>';
-      } else {
-        const name = gpRadioNames[id] || "Unknown repeater";
-        const dbm = tenths / 10;
-        // Indicative bars only; no radio measurement or calibrated receiver grading.
-        const bars = tenths >= -880 ? 5 : tenths >= -980 ? 4 : tenths >= -1080 ? 3 : tenths >= -1130 ? 2 : 1;
-        const barHtml = Array.from({length:5}, (_,i) =>
-          '<span style="display:inline-block;width:7px;height:'+(9+i*4)+'px;margin-right:3px;vertical-align:bottom;background:'+
-          (i<bars?'#20944e':'#bbb')+'"></span>').join('');
-        content = '<strong>GP COMMS · '+rfMode.toUpperCase()+'</strong><div style="margin-top:6px">Strongest: '+
-          '<span style="color:'+gpRadioColors[id]+';font-weight:bold">●</span> '+name+'</div>'+
-          '<div>Predicted: <strong>'+dbm.toFixed(1)+' dBm</strong></div>'+
-          '<div style="margin-top:5px">'+barHtml+'</div>';
-      }
-      content += '<div style="font-size:10px;color:#666;margin-top:7px">Calculated RF Level Prediction.</div>';
+      content = rfSignalContent(data, latlng, gpRadioBounds, gpRadioWidth, gpRadioHeight, gpRadioNames, gpRadioColors, "GP");
     } catch (error) {
       if (request !== gpRadioRequest || !map.hasLayer(gpRadioCoverage)) return;
       content = '<strong>GP COMMS · '+rfMode.toUpperCase()+'</strong><div>Signal lookup unavailable. Check signal.bin.</div>';
@@ -4470,14 +4494,8 @@ function historicalPerimeterStyle() {
     if (mfrSignalData) return Promise.resolve(mfrSignalData);
     if (mfrSignalLoading) return mfrSignalLoading;
     const url = mfrSignalUrl;
-    const pending = fetch(url).then(response => {
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      return response.arrayBuffer();
-    }).then(buffer => {
-      if (buffer.byteLength !== mfrRadioWidth * mfrRadioHeight * 3)
-        throw new Error("Unexpected MFR signal file size: " + buffer.byteLength);
-      const view = new DataView(buffer);
-      if (url === mfrSignalUrl) mfrSignalData = view;
+    const pending = readRfSignal(url, mfrRadioWidth, mfrRadioHeight, "MFR").then(view => {
+      if (url === mfrSignalUrl && mfrSignalLoading === pending) mfrSignalData = view;
       return view;
     }).catch(error => {
       console.warn("MFR radio lookup unavailable:", error);
@@ -4505,30 +4523,7 @@ function historicalPerimeterStyle() {
       const data = await loadMfrSignal();
       if (request !== mfrRadioRequest || !map.hasLayer(mfrRadioCoverage) ||
           pointPlacementActive || lineDrawingActive || measureActive) return;
-      const north = mfrRadioBounds.getNorth(), south = mfrRadioBounds.getSouth();
-      const west = mfrRadioBounds.getWest(), east = mfrRadioBounds.getEast();
-      const col = Math.min(mfrRadioWidth-1, Math.max(0,
-        Math.floor((latlng.lng-west)/(east-west)*mfrRadioWidth)));
-      const row = Math.min(mfrRadioHeight-1, Math.max(0,
-        Math.floor((north-latlng.lat)/(north-south)*mfrRadioHeight)));
-      const offset = (row*mfrRadioWidth+col)*3;
-      const id = data.getUint8(offset);
-      const tenths = data.getInt16(offset+1, true);
-      if (!id || tenths === -32768 || tenths < -1180) {
-        content = '<strong>MFR COMMS · '+rfMode.toUpperCase()+'</strong><div>No predicted coverage at or above −118 dBm</div>';
-      } else {
-        const name = mfrRadioNames[id] || "Unknown repeater";
-        const dbm = tenths / 10;
-        const bars = tenths >= -880 ? 5 : tenths >= -980 ? 4 : tenths >= -1080 ? 3 : tenths >= -1130 ? 2 : 1;
-        const barHtml = Array.from({length:5}, (_,i) =>
-          '<span style="display:inline-block;width:7px;height:'+(9+i*4)+'px;margin-right:3px;vertical-align:bottom;background:'+
-          (i<bars?'#20944e':'#bbb')+'"></span>').join('');
-        content = '<strong>MFR COMMS · '+rfMode.toUpperCase()+'</strong><div style="margin-top:6px">Strongest: '+
-          '<span style="color:'+mfrRadioColors[id]+';font-weight:bold">●</span> '+name+'</div>'+
-          '<div>Predicted: <strong>'+dbm.toFixed(1)+' dBm</strong></div>'+
-          '<div style="margin-top:5px">'+barHtml+'</div>';
-      }
-      content += '<div style="font-size:10px;color:#666;margin-top:7px">Calculated RF Level Prediction.</div>';
+      content = rfSignalContent(data, latlng, mfrRadioBounds, mfrRadioWidth, mfrRadioHeight, mfrRadioNames, mfrRadioColors, "MFR");
     } catch (error) {
       if (request !== mfrRadioRequest || !map.hasLayer(mfrRadioCoverage)) return;
       content = '<strong>MFR COMMS · '+rfMode.toUpperCase()+'</strong><div>Signal lookup unavailable. Check signal.bin.</div>';
@@ -4616,7 +4611,9 @@ function historicalPerimeterStyle() {
   map.on('overlayremove',e=>{if(e.layer===ngfsLayer){scheduleNGFS();ngfsStatus.getContainer().style.display='none';}});
   setInterval(()=>{if(!document.hidden&&map.hasLayer(ngfsLayer))updateNGFS();},300000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ngfsLast>300000)scheduleNGFS();});
-  setInterval(()=>ngfsLayer.setStyle(ngfsStyle),60000);
+  setInterval(()=>{if(!document.hidden&&map.hasLayer(ngfsLayer))ngfsLayer.setStyle(ngfsStyle);},60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&map.hasLayer(ngfsLayer))ngfsLayer.setStyle(ngfsStyle);});
+  map.on('overlayadd',e=>{if(e.layer===ngfsLayer)ngfsLayer.setStyle(ngfsStyle);});
   scheduleNGFS();
 
   const layerControl = L.control.layers(
@@ -4744,8 +4741,11 @@ function historicalPerimeterStyle() {
     return child ? child.textContent.trim() : "";
   }
   function gpxPointFromNode(node) {
-    const lat = Number(node.getAttribute("lat"));
-    const lon = Number(node.getAttribute("lon"));
+    const rawLat = node.getAttribute("lat");
+    const rawLon = node.getAttribute("lon");
+    if (rawLat === null || rawLon === null || !rawLat.trim() || !rawLon.trim()) return null;
+    const lat = Number(rawLat);
+    const lon = Number(rawLon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
         lat < -90 || lat > 90 || lon < -180 || lon > 180) {
       return null;
@@ -6489,7 +6489,11 @@ clearGpxButton.addEventListener("click", function () {
   const stateKey='topotac.workspace.v1';
   let workspace={};
   try { workspace=JSON.parse(localStorage.getItem(stateKey)||'{}')||{}; } catch(e) {}
-  function saveWorkspace(){try{localStorage.setItem(stateKey,JSON.stringify(workspace));}catch(e){console.warn('Workspace not saved',e);}}
+  let workspaceStorageWarned=false;
+  function saveWorkspace(){
+    try{localStorage.setItem(stateKey,JSON.stringify(workspace));workspaceStorageWarned=false;}
+    catch(e){console.warn('Workspace not saved',e);if(!workspaceStorageWarned){workspaceStorageWarned=true;alert('TopoTac could not save workspace settings. Map preferences and team reconnect settings may not survive a reload.');}}
+  }
   let restoringGps=false;
   function stopGpsTracking() {
     workspace.gps=false;saveWorkspace();
@@ -6502,7 +6506,9 @@ clearGpxButton.addEventListener("click", function () {
     }
 
     gpsWatchId = null;
+    latestGpsPosition = null;
     tc.resetGps();
+    updateGpsStats();
     gpsHasCentered = false;
 
     if (gpsMarker) {
@@ -6523,22 +6529,34 @@ clearGpxButton.addEventListener("click", function () {
       "GPS: Off — tap GPS to start";
   }
   function gpsError(error) {
-    const wanted=workspace.gps;
-    stopGpsTracking();
-    if(error.code!==1){workspace.gps=wanted;saveWorkspace();}
+    if (gpsWatchId === null) return;
+    if (error.code === 1) {
+      stopGpsTracking();
+    } else {
+      // Recoverable errors must not cancel the active watch or share stale fixes.
+      latestGpsPosition = null;
+      endGpsTrackSegment();
+      if (gpsMarker) { map.removeLayer(gpsMarker); gpsMarker = null; }
+      if (gpsAccuracy) { map.removeLayer(gpsAccuracy); gpsAccuracy = null; }
+      situsRequest++;
+      lastSitusPoint = null;
+      situsDisplay.textContent = "Situs: Waiting for GPS fix";
+      gpsButton.textContent = "GPS · NO FIX";
+      updateGpsStats();
+    }
 
     if (error.code === 1) {
       gpsCoordinatesDisplay.textContent =
         "GPS: Permission denied. Allow browser location access, then try again.";
     } else if (error.code === 2) {
       gpsCoordinatesDisplay.textContent =
-        "GPS: Could not determine location. Check device location services.";
+        "GPS: No fix. Retrying; check device location services.";
     } else if (error.code === 3) {
       gpsCoordinatesDisplay.textContent =
-        "GPS: Timed out. Tap GPS to try again.";
+        "GPS: Timed out. Waiting for a new fix…";
     } else {
       gpsCoordinatesDisplay.textContent =
-        "GPS: Unable to get location.";
+        "GPS: Unable to get location. Waiting for a new fix…";
     }
   }
 
@@ -6726,9 +6744,17 @@ clearGpxButton.addEventListener("click", function () {
     map.on('click',()=>{if(group&&expandedPersonnel&&!map._popup){expandedPersonnel=null;renderPersonnel();}});
     function button(d,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{try{await fn();}catch(e){status(e.message);alert(e.message);}};b.className='drawn-line-popup-button';d.querySelector('.drawn-line-popup-actions').append(b);}
     async function change(table,id,values){const g=group;if(!g)throw Error('Not connected');let q=values?client.from(table).update(values):client.from(table).delete();const rows=check(await q.eq('id',id).eq('group_id',g.group_id).select('id'));if(!rows.length)throw Error('No record changed');await refresh();}
-    async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;try{const [ps,ls,us,pg]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id),client.from('shared_lines').select('*').eq('group_id',g.group_id),client.rpc('topotac_get_positions_v2',{p_group_id:g.group_id}),client.from('shared_polygons').select('*').eq('group_id',g.group_id)]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;layers.forEach((l,i)=>{if(i!==3||!pg.error)l.clearLayers();});for(const p of points){const d=popup('TEAM POINT',p.name||'Unnamed point');d.classList.add('tt-compact-point');const coords=document.createElement('div');coords.className='tt-point-coords';coords.textContent=toDDM(Math.abs(p.latitude))+(p.latitude>=0?' N':' S')+', '+toDDM(Math.abs(p.longitude))+(p.longitude>=0?' E':' W');d.insertBefore(coords,d.querySelector('.drawn-line-popup-actions'));itemAttribution(d,p);button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true,icon:L.divIcon({className:'tc-team-point',html:'<div class="tc-team-point-symbol">T</div>',iconSize:[23,23],iconAnchor:[11.5,11.5]})});updatePointLabel(m,p.name);m.bindPopup(d,{className:"tt-point-balloon",minWidth:0,maxWidth:205}).addTo(layers[0]);m.on('dragend',async()=>{try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
-    for(const l of lines){if(editing?.teamLine && editing.teamId===l.id)continue;const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup('TEAM LINE',l.name||'Unnamed line');itemAttribution(d,l);const item={teamLine:true,teamId:l.id,teamGroup:g.group_id,teamGeneration:epoch,name:l.name||'Line',color:lineColors[l.properties?.colorName]||lineColors.Orange,colorName:l.properties?.colorName||'Orange',vertices:coords.map(c=>({lat:c[1],lng:c[0]}))};button(d,'EDIT VERTICES',()=>startPolygon(item));button(d,'EXPORT GPX',()=>exportDrawnLineGpx(item));button(d,'HOSE LAY PROFILE',()=>{map.closePopup();openHoseProfile(item);});button(d,'LINE CONSTRUCTION PROFILE',()=>{map.closePopup();openLineConstructionProfile(item);});button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_lines',l.id,null);});const path=coords.map(c=>[c[1],c[0]]);const teamColor=lineColors[l.properties?.colorName]||'#ff861c';L.polyline(path,{pane:"ttSavedLinePane",color:'#171717',weight:9,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{pane:"ttSavedLinePane",color:'#fff',weight:7,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{pane:"ttSavedLinePane",color:teamColor,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt'}).bindPopup(d).addTo(layers[1]);L.polyline(path,{pane:"ttSavedLinePane",color:teamColor,weight:22,opacity:0.001}).bindPopup(d).addTo(layers[1]);}
-    if(!pg.error){for(const row of pg.data||[]){
+    // Snapshot keys include the active edit and connection generation.
+    const featureSnapshots = new Map();
+    function featureSnapshot(index, rows, epoch, editId=null) {
+      const key=JSON.stringify([epoch,editId,[...rows].sort((a,b)=>String(a.id).localeCompare(String(b.id)))]);
+      return {key, changed:featureSnapshots.get(index)!==key};
+    }
+    async function refresh(){if(!group)return;if(refreshing){pending=true;return;}refreshing=true;const g=group, epoch=generation;const controller=new AbortController();const deadline=setTimeout(()=>controller.abort(),20000);try{const [ps,ls,us,pg]=await Promise.all([client.from('shared_points').select('*').eq('group_id',g.group_id).abortSignal(controller.signal),client.from('shared_lines').select('*').eq('group_id',g.group_id).abortSignal(controller.signal),client.rpc('topotac_get_positions_v2',{p_group_id:g.group_id}).abortSignal(controller.signal),client.from('shared_polygons').select('*').eq('group_id',g.group_id).abortSignal(controller.signal)]);const points=check(ps),lines=check(ls),units=check(us);if(epoch!==generation)return;const pointSnapshot=featureSnapshot(0,points,epoch);const lineSnapshot=featureSnapshot(1,lines,epoch,editing?.teamLine?editing.teamId:null);const polygonSnapshot=pg.error?null:featureSnapshot(3,pg.data||[],epoch,editing?.teamId||null);if(pointSnapshot.changed){featureSnapshots.delete(0);layers[0].clearLayers();for(const p of points){const d=popup('TEAM POINT',p.name||'Unnamed point');d.classList.add('tt-compact-point');const coords=document.createElement('div');coords.className='tt-point-coords';coords.textContent=toDDM(Math.abs(p.latitude))+(p.latitude>=0?' N':' S')+', '+toDDM(Math.abs(p.longitude))+(p.longitude>=0?' E':' W');d.insertBefore(coords,d.querySelector('.drawn-line-popup-actions'));itemAttribution(d,p);button(d,'RENAME',async()=>{const n=prompt('Point name',p.name);if(n!==null)await change('shared_points',p.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_points',p.id,null);});const m=L.marker([p.latitude,p.longitude],{draggable:true,icon:L.divIcon({className:'tc-team-point',html:'<div class="tc-team-point-symbol">T</div>',iconSize:[23,23],iconAnchor:[11.5,11.5]})});updatePointLabel(m,p.name);m.bindPopup(d,{className:"tt-point-balloon",minWidth:0,maxWidth:205}).addTo(layers[0]);m.on('dragend',async()=>{featureSnapshots.delete(0);try{const x=m.getLatLng();await change('shared_points',p.id,{latitude:x.lat,longitude:x.lng});}catch(e){m.setLatLng([p.latitude,p.longitude]);status(e.message);}});}
+    featureSnapshots.set(0,pointSnapshot.key);}
+    if(lineSnapshot.changed){featureSnapshots.delete(1);layers[1].clearLayers();for(const l of lines){if(editing?.teamLine && editing.teamId===l.id)continue;const coords=l.geometry?.coordinates;if(l.geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||!coords.every(c=>Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90))continue;const d=popup('TEAM LINE',l.name||'Unnamed line');itemAttribution(d,l);const item={teamLine:true,teamId:l.id,teamGroup:g.group_id,teamGeneration:epoch,name:l.name||'Line',color:lineColors[l.properties?.colorName]||lineColors.Orange,colorName:l.properties?.colorName||'Orange',vertices:coords.map(c=>({lat:c[1],lng:c[0]}))};button(d,'EDIT VERTICES',()=>startPolygon(item));button(d,'EXPORT GPX',()=>exportDrawnLineGpx(item));button(d,'HOSE LAY PROFILE',()=>{map.closePopup();openHoseProfile(item);});button(d,'LINE CONSTRUCTION PROFILE',()=>{map.closePopup();openLineConstructionProfile(item);});button(d,'RENAME',async()=>{const n=prompt('Line name',l.name);if(n!==null)await change('shared_lines',l.id,{name:n.slice(0,100)});});button(d,'DELETE FOR TEAM',async()=>{if(confirm('Delete this shared item for everyone in the team?'))await change('shared_lines',l.id,null);});const path=coords.map(c=>[c[1],c[0]]);const teamColor=lineColors[l.properties?.colorName]||'#ff861c';L.polyline(path,{pane:"ttSavedLinePane",color:'#171717',weight:9,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{pane:"ttSavedLinePane",color:'#fff',weight:7,opacity:1,interactive:false}).addTo(layers[1]);L.polyline(path,{pane:"ttSavedLinePane",color:teamColor,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt'}).bindPopup(d).addTo(layers[1]);L.polyline(path,{pane:"ttSavedLinePane",color:teamColor,weight:22,opacity:0.001}).bindPopup(d).addTo(layers[1]);}
+    featureSnapshots.set(1,lineSnapshot.key);}
+    if(polygonSnapshot?.changed){featureSnapshots.delete(3);layers[3].clearLayers();for(const row of pg.data||[]){
       const ring=row.geometry?.coordinates?.[0];
       if(row.geometry?.type!=='Polygon'||!Array.isArray(row.geometry.coordinates)||row.geometry.coordinates.length!==1||!Array.isArray(ring)||ring.length<4||!ring.every(c=>Array.isArray(c)&&validPolygonVertex({lng:c[0],lat:c[1]})))continue;
       if(ring[0][0]!==ring.at(-1)[0]||ring[0][1]!==ring.at(-1)[1])continue;
@@ -6748,14 +6774,14 @@ clearGpxButton.addEventListener("click", function () {
       const shape=L.polygon(vertices,{pane,color,weight:5,opacity:1,dashArray:'12 8',lineCap:'butt',fillOpacity:opacity,bubblingMouseEvents:false}).addTo(layers[3]);
       registerPolygonPaths(vertices,[outer,inner,shape]);
       const label=document.createElement('span');label.textContent=shortPointName(p.name);if(label.textContent)shape.bindTooltip(label,{permanent:true,direction:'center',className:'tt-polygon-label',interactive:false});shape.bindPopup(d);
-    }}
-    personnelUnits=units;renderPersonnel();if(pg.error)throw pg.error;status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{refreshing=false;if(pending){pending=false;refresh();}}}
+    }featureSnapshots.set(3,polygonSnapshot.key);}
+    personnelUnits=units;renderPersonnel();if(pg.error)throw pg.error;status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{clearTimeout(deadline);refreshing=false;if(pending){pending=false;refresh();}}}
     async function activate(r){group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;connectedLabel(r.unit_id, 'Loading…');client.rpc('topotac_group_name',{p_group_id:r.group_id}).then(({data,error})=>{if(group===r)connectedLabel(r.unit_id,!error&&typeof data==='string'&&data?data:'Name unavailable');}).catch(()=>{if(group===r)connectedLabel(r.unit_id,'Name unavailable');});layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);if(workspace.layers?.[names[i]]!==false)l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions','shared_polygons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}
     async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);workspace.team={group_id:r.group_id,unit_id:r.unit_id,user_id:s.user.id};saveWorkspace();await activate(r);}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     async function restore(){if(busy||group||!workspace.team)return;busy=true;const saved=workspace.team;el('tcActions').hidden=false;el('tcForm').querySelector('button').disabled=true;try{await init();const session=check(await client.auth.getSession()).session;if(!session||session.user.id!==saved.user_id){delete workspace.team;saveWorkspace();el('tcActions').hidden=true;status('Session expired. Connect again.');return;}check(await client.rpc('topotac_get_positions_v2',{p_group_id:saved.group_id}));if(workspace.team===saved)await activate(saved);}catch(e){status('Team reconnect pending: '+e.message);el('tcToggle').textContent='TEAM CONNECT · RETRYING';}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     setInterval(restore,30000);window.addEventListener('online',restore);
     el('tcForm').onsubmit=e=>{e.preventDefault();connect();};
-    el('tcLeave').onclick=async()=>{delete workspace.team;saveWorkspace();generation++;group=null;if(editing?.teamId)cancelPolygon();personnelUnits=[];expandedPersonnel=null;resetGps();if(gpsWatchId!==null){gpsButton.textContent="GPS ON";gpsButton.title="Stop GPS tracking";}clearInterval(timer);if(channel)client.removeChannel(channel);layers.forEach(l=>{map.removeLayer(l);layerControl.removeLayer(l);l.clearLayers();});map.closePopup();el('tcForm').hidden=false;el('tcActions').hidden=true;el('tcToggle').textContent='TEAM CONNECT';status('Disconnected locally. Device session retained for reconnecting.');};
+    el('tcLeave').onclick=async()=>{delete workspace.team;saveWorkspace();generation++;group=null;featureSnapshots.clear();if(editing?.teamId)cancelPolygon();personnelUnits=[];expandedPersonnel=null;resetGps();if(gpsWatchId!==null){gpsButton.textContent="GPS ON";gpsButton.title="Stop GPS tracking";}clearInterval(timer);if(channel)client.removeChannel(channel);layers.forEach(l=>{map.removeLayer(l);layerControl.removeLayer(l);l.clearLayers();});map.closePopup();el('tcForm').hidden=false;el('tcActions').hidden=true;el('tcToggle').textContent='TEAM CONNECT';status('Disconnected locally. Device session retained for reconnecting.');};
     let lastAttempt=0, lastFix=0, sending=false, wake=null, wakePending=false, gpsEpoch=0;
     const gpsStatus=s=>el('tcGpsStatus').textContent=s;
     function gpsLabel(){if(group&&gpsWatchId!==null){gpsButton.textContent='GPS · SHARING';gpsButton.title='Stop GPS and shared reporting';}}
@@ -6765,7 +6791,7 @@ clearGpxButton.addEventListener("click", function () {
     el('tcWake').checked=!!workspace.wake;el('tcWake').onchange=()=>{workspace.wake=el('tcWake').checked;saveWorkspace();wakeUpdate();};
     document.addEventListener('visibilitychange',()=>{wakeUpdate();if(!document.hidden&&group){refresh();report(latestGpsPosition);}});
     window.addEventListener('online',()=>{if(group){refresh();report(latestGpsPosition);}});
-    setInterval(()=>report(latestGpsPosition),1000);
+    setInterval(()=>{if(group&&gpsWatchId!==null&&!document.hidden)report(latestGpsPosition);},1000);
     async function share(kind,item){if(!group){alert('Connect first');return;}if(!confirm('Share a copy with everyone in this group?'))return;try{const row=kind==='polygon'?polygonRow(item):kind==='point'?{name:item.name,latitude:item.lat,longitude:item.lng}:{name:item.name,geometry:{type:'LineString',coordinates:item.vertices.map(v=>[v.lng,v.lat])},properties:{colorName:item.colorName}};check(await client.from(kind==='polygon'?'shared_polygons':kind==='point'?'shared_points':'shared_lines').insert({...row,group_id:group.group_id}));await refresh();status('Shared copy saved');}catch(e){alert('Share not confirmed: '+e.message);}}
     map.on('popupopen',e=>{if(!group)return;const d=e.popup.getElement();const p=d?.querySelector('[data-point-id]');if(p){const item=markedPoints.find(x=>String(x.id)===p.dataset.pointId);if(item&&!d.querySelector('.tc-share')){const b=document.createElement('button');b.className='tc-share drawn-line-popup-button';b.type='button';b.textContent='SHARE WITH TEAM';b.onclick=()=>share('point',item);p.closest('.drawn-line-popup-actions').append(b);}}});
     function polygonRow(p){return {name:p.name,geometry:{type:'Polygon',coordinates:[[...p.vertices,p.vertices[0]].map(v=>[v.lng,v.lat])]},properties:{color:p.color,opacity:p.opacity}};}
@@ -6851,7 +6877,7 @@ clearGpxButton.addEventListener("click", function () {
       });
     });
     fp('polygonHint').textContent=editing?(editing.teamLine?'Team line · Drag vertices · + adds · tap vertex to delete':'Drag corners · + adds vertex · tap corner to delete'):(corners.length>=3?polygonStats(corners):'Tap map to place corners');
-    fp('polygonFinish').disabled=corners.length<(editing?.teamLine?2:3);
+    fp('polygonFinish').disabled=polygonSavePending||corners.length<(editing?.teamLine?2:3);
     fp('polygonUndo').disabled=editing?!polygonUndoStack.length:!corners.length;
   }
   function cancelPolygon(){const wasEditing=editing!==null,wasTeam=!!editing?.teamId;polygonActive=false;editing=null;corners=[];polygonUndoStack=[];polygonDraft.clearLayers();handles.clearLayers();fp('polygonPanel').hidden=true;map.getContainer().style.cursor='';syncDrawingPriority();if(wasEditing)renderPolygons();if(wasTeam)tc.refresh();}
@@ -6864,7 +6890,8 @@ clearGpxButton.addEventListener("click", function () {
   fp('polygonDeleteAll').onclick=()=>{if(!polygons.length)return;if(!confirm('Delete all private polygons on this device? Team polygons will not be affected.'))return;try{localStorage.setItem(polygonKey,'[]');}catch(e){alert('Private polygons could not be deleted from browser storage.');return;}polygons=[];if(!editing?.teamId)cancelPolygon();renderPolygons();};
   fp('polygonUndo').onclick=()=>{if(editing){if(!polygonUndoStack.length)return;corners=polygonUndoStack.pop();}else corners.pop();redrawPolygon();};
   fp('polygonColor').onchange=redrawPolygon;fp('polygonOpacity').oninput=redrawPolygon;
-  fp('polygonFinish').onclick=async()=>{if(editing?.teamLine){const original=editing;if(corners.length<2||!corners.every(validPolygonVertex)||lineLengthMeters(corners)<=0){alert('A line needs at least two distinct valid vertices.');return;}fp('polygonFinish').disabled=true;try{await tc.updateLine(original,corners.map(v=>({...v})));if(editing===original)cancelPolygon();}catch(e){alert('Team line update not confirmed: '+e.message);}finally{if(editing===original)fp('polygonFinish').disabled=false;}return;}if(!polygonBoundaryValid(corners)||acreage(corners)<0.000001){alert('Draw a polygon with a nonzero area and no crossing or duplicate edges.');return;}const p={name:fp('polygonName').value.trim().slice(0,100)||'Polygon',color:fp('polygonColor').value,opacity:Number(fp('polygonOpacity').value)/100,vertices:corners.map(v=>({...v}))};if(editing?.teamId){const original=editing;fp('polygonFinish').disabled=true;try{await tc.updatePolygon(original,p);if(editing===original)cancelPolygon();}catch(e){alert('Team polygon update not confirmed: '+e.message);}finally{if(editing===original)fp('polygonFinish').disabled=false;}return;}if(editing)polygons[polygons.indexOf(editing)]=p;else polygons.push(p);savePolygons();cancelPolygon();if(!map.hasLayer(polygonLayer))polygonLayer.addTo(map);renderPolygons();};
+  let polygonSavePending = false;
+  fp('polygonFinish').onclick=async()=>{if(polygonSavePending)return;if(editing?.teamLine){const original=editing;if(corners.length<2||!corners.every(validPolygonVertex)||lineLengthMeters(corners)<=0){alert('A line needs at least two distinct valid vertices.');return;}polygonSavePending=true;fp('polygonFinish').disabled=true;try{await tc.updateLine(original,corners.map(v=>({...v})));if(editing===original)cancelPolygon();}catch(e){alert('Team line update not confirmed: '+e.message);}finally{polygonSavePending=false;if(polygonActive)redrawPolygon();}return;}if(!polygonBoundaryValid(corners)||acreage(corners)<0.000001){alert('Draw a polygon with a nonzero area and no crossing or duplicate edges.');return;}const p={name:fp('polygonName').value.trim().slice(0,100)||'Polygon',color:fp('polygonColor').value,opacity:Number(fp('polygonOpacity').value)/100,vertices:corners.map(v=>({...v}))};if(editing?.teamId){const original=editing;polygonSavePending=true;fp('polygonFinish').disabled=true;try{await tc.updatePolygon(original,p);if(editing===original)cancelPolygon();}catch(e){alert('Team polygon update not confirmed: '+e.message);}finally{polygonSavePending=false;if(polygonActive)redrawPolygon();}return;}if(editing)polygons[polygons.indexOf(editing)]=p;else polygons.push(p);savePolygons();cancelPolygon();if(!map.hasLayer(polygonLayer))polygonLayer.addTo(map);renderPolygons();};
   map.on('click',e=>{if(polygonActive&&!editing&&Date.now()>=suppressPointClicksUntil){corners.push({lat:e.latlng.lat,lng:e.latlng.lng});redrawPolygon();}});
   fp('measureAreaButton').addEventListener('click',()=>{if(polygonActive)cancelPolygon();fp('featuresMenu').hidden=true;},true);
   for(const id of ['featuresButton','featuresMenu','polygonPanel']){L.DomEvent.disableClickPropagation(fp(id));L.DomEvent.disableScrollPropagation(fp(id));}
@@ -7207,7 +7234,7 @@ async function refresh() {
             await deleteTiled(record);
             amgStatus('Map deleted.');
           } catch (tileError) {
-            amgStatus('Map removed; some unused tiles remain. They will be cleaned up on next startup. ' + tileError.message);
+            amgStatus('Map removed; some unused tiles remain in browser storage. ' + tileError.message);
           }
         } catch (error) { amgStatus('Delete failed: ' + error.message); }
         finally { deleting = false; await refresh(); }
@@ -7217,51 +7244,6 @@ async function refresh() {
       list.append(row);
     }
   } catch (error) { amgStatus('Storage error: ' + error.message); }
-}
-function readNumbers(s){return (s.match(/[-+]?\d*\.?\d+(?:[Ee][-+]?\d+)?/g)||[]).map(Number)}
-function arrayAfter(s,key){const m=s.match(new RegExp('/'+key+'\\s*\\[([^\\]]+)\\]'));return m?readNumbers(m[1]):null}
-// Legacy direct viewport reader; retained until all GeoPDF variants are regression-tested.
-function getGeoViewport(bytes){
- // PDF geospatial measurement dictionaries may be embedded or referenced as
- // /Measure 322 0 R. Read the referenced dictionary without confusing it
- // with unrelated coordinate arrays elsewhere in the PDF.
- const raw=new TextDecoder('latin1').decode(bytes);
- const start=raw.indexOf('/VP');
- if(start<0)throw Error('No PDF /VP geospatial viewport found. This GeoPDF encoding is not supported yet.');
- const end=raw.indexOf('endobj',start);
- const region=raw.slice(start,end>start?end:start+30000);
- const viewports=[];
- const re=/\/Type\s*\/Viewport\b/g;let m;
- function getObject(num){
-  const objRe=new RegExp('(?:^|[\\r\\n])\\s*'+num+'\\s+\\d+\\s+obj\\b');
-  const match=objRe.exec(raw);
-  if(!match)return null;
-  const finish=raw.indexOf('endobj',match.index+match[0].length);
-  return raw.slice(match.index,finish>=0?finish:match.index+16000);
- }
- while((m=re.exec(region))){
-  // The /Type /Viewport marker may appear after its /BBox and /Measure.
-  // Locate its enclosing dictionary by looking back to the nearest <<.
-  const dictStart=region.lastIndexOf('<<',m.index);
-  const dictEnd=region.indexOf('>>',m.index);
-  const segment=region.slice(Math.max(0,dictStart),dictEnd>=0?dictEnd+2:undefined);
-  const bbox=arrayAfter(segment,'BBox');
-  const measureRef=segment.match(/\/Measure\s+(\d+)\s+\d+\s+R\b/);
-  const measure=measureRef?getObject(Number(measureRef[1])):segment;
-  const gpts=arrayAfter(measure||segment,'GPTS')||arrayAfter(segment,'GPTS');
-  const lpts=arrayAfter(measure||segment,'LPTS')||arrayAfter(segment,'LPTS');
-  if(bbox?.length===4&&gpts?.length>=8&&lpts?.length>=8)
-   viewports.push({bbox,gpts,lpts,area:Math.abs((bbox[2]-bbox[0])*(bbox[3]-bbox[1]))});
- }
- // Preserve support for older GeoPDFs where arrays are in the same
- // enclosing object, even when the viewport dictionary is nonstandard.
- if(!viewports.length){
-  const bbox=arrayAfter(region,'BBox'),gpts=arrayAfter(region,'GPTS'),lpts=arrayAfter(region,'LPTS');
-  if(bbox?.length===4&&gpts?.length>=8&&lpts?.length>=8)
-   viewports.push({bbox,gpts,lpts,area:Math.abs((bbox[2]-bbox[0])*(bbox[3]-bbox[1]))});
- }
- if(!viewports.length)throw Error('GeoPDF viewport found, but its /Measure coordinates could not be read.');
- return viewports.sort((a,b)=>b.area-a.area)[0];
 }
 // Object-aware viewport reader; do not alter coordinate transformations during CSS cleanup.
 async function getGeoViewportWithObjects(bytes){
@@ -7332,53 +7314,6 @@ function geoCorners(v){
  });
 }
 function bilinear(c,u,v){const a=(1-u)*(1-v),b=u*(1-v),d=u*v,e=(1-u)*v;return [a*c[0].xy[0]+b*c[1].xy[0]+d*c[2].xy[0]+e*c[3].xy[0],a*c[0].xy[1]+b*c[1].xy[1]+d*c[2].xy[1]+e*c[3].xy[1]]}
-async function rectify(source,corners,renderScale){
- amgStatus('TERaH: correcting map orientation…'); await new Promise(r=>setTimeout(r,30));
- const xs=corners.map(c=>c.xy[0]),ys=corners.map(c=>c.xy[1]);
- const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
- const spanX=maxX-minX,spanY=maxY-minY;
- if(!(spanX>0&&spanY>0))throw Error('Invalid geographic extent');
- const aspect=spanX/spanY,maxDim=Math.round(2600*renderScale/2);
- const outW=Math.max(1,Math.round(maxDim*Math.min(1,aspect)));
- const outH=Math.max(1,Math.round(maxDim*Math.min(1,1/aspect)));
- if(outW*outH>42000000)throw Error('Output image is too large for this browser. Select a lower quality.');const out=document.createElement('canvas');out.width=outW;out.height=outH;
- const ctx=out.getContext('2d',{willReadFrequently:true});
- // Mesh-based forward warp: canvas draws the actual PDF pixels into each geographic triangle.
- // This avoids the blank-image failure caused by the earlier per-pixel inverse warp.
- const project=(u,v)=>{
-  const [mx,my]=bilinear(corners,u,v);
-  return {x:(mx-minX)/spanX*outW,y:(maxY-my)/spanY*outH};
- };
- function triangle(s0,s1,s2,d0,d1,d2){
-  const den=(s0.x*(s1.y-s2.y)+s1.x*(s2.y-s0.y)+s2.x*(s0.y-s1.y));
-  if(Math.abs(den)<1e-8)return;
-  const a=(d0.x*(s1.y-s2.y)+d1.x*(s2.y-s0.y)+d2.x*(s0.y-s1.y))/den;
-  const c=(d0.x*(s2.x-s1.x)+d1.x*(s0.x-s2.x)+d2.x*(s1.x-s0.x))/den;
-  const e=(d0.x*(s1.x*s2.y-s2.x*s1.y)+d1.x*(s2.x*s0.y-s0.x*s2.y)+d2.x*(s0.x*s1.y-s1.x*s0.y))/den;
-  const b=(d0.y*(s1.y-s2.y)+d1.y*(s2.y-s0.y)+d2.y*(s0.y-s1.y))/den;
-  const d=(d0.y*(s2.x-s1.x)+d1.y*(s0.x-s2.x)+d2.y*(s1.x-s0.x))/den;
-  const f=(d0.y*(s1.x*s2.y-s2.x*s1.y)+d1.y*(s2.x*s0.y-s0.x*s2.y)+d2.y*(s0.x*s1.y-s1.x*s0.y))/den;
-  ctx.save();ctx.beginPath();ctx.moveTo(d0.x,d0.y);ctx.lineTo(d1.x,d1.y);ctx.lineTo(d2.x,d2.y);ctx.closePath();ctx.clip();
-  ctx.setTransform(a,b,c,d,e,f);ctx.drawImage(source,0,0);ctx.restore();
- }
- const grid=24;
- for(let j=0;j<grid;j++){
-  for(let i=0;i<grid;i++){
-   const u0=i/grid,u1=(i+1)/grid,v0=j/grid,v1=(j+1)/grid;
-   const s00={x:u0*source.width,y:v0*source.height},s10={x:u1*source.width,y:v0*source.height};
-   const s01={x:u0*source.width,y:v1*source.height},s11={x:u1*source.width,y:v1*source.height};
-   const d00=project(u0,v0),d10=project(u1,v0),d01=project(u0,v1),d11=project(u1,v1);
-   triangle(s00,s10,s11,d00,d10,d11);triangle(s00,s11,s01,d00,d11,d01);
-  }
-  if(j%4===0){amgStatus('TERaH: rectifying map '+Math.round((j+1)/grid*100)+'%');await new Promise(r=>setTimeout(r,0));}
- }
- // Reject a blank result instead of allowing a misleading map to be saved.
- const probe=document.createElement('canvas');probe.width=128;probe.height=128;const pc=probe.getContext('2d',{willReadFrequently:true});pc.drawImage(out,0,0,128,128);const pixels=pc.getImageData(0,0,128,128).data;
- let visible=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>0)visible++;
- if(visible<128*128*0.15)throw Error('Rectified output only '+(100*visible/(128*128)).toFixed(1)+'% visible ('+outW+'×'+outH+'). No files saved.');
- return {canvas:out,bounds:[unmerc(minX,minY),unmerc(maxX,maxY)],size:[outW,outH]};
-}
-
 // Generate rectified map tiles without ever allocating a full-size PDF canvas.
 // PDF.js renders a small translated PDF region for each output tile.
 function invertGeo(c,mx,my){
@@ -7453,28 +7388,6 @@ async function buildTiles(page,geo,corners,scale,id,conversionBudget=MAX_BYTES){
    throw e;
  }
 }
-// An interrupted conversion may leave temporary tiles. Clear uncommitted tile
-// prefixes on startup, without touching committed map records.
-async function cleanOrphanTiles(records) {
-  const ids = new Set(records.map(record => record.id));
-  const db = await tileDB();
-  try { await new Promise((resolve, reject) => {
-    const tx = db.transaction('tiles', 'readwrite');
-    const store = tx.objectStore('tiles');
-    const cursor = store.openCursor();
-    cursor.onsuccess = () => {
-      const item = cursor.result;
-      if (!item) return;
-      const key = String(item.key);
-      const id = key.slice(0, key.lastIndexOf(':', key.lastIndexOf(':') - 1));
-      if (!ids.has(id)) item.delete();
-      item.continue();
-    };
-    tx.oncomplete = resolve;
-    tx.onabort = () => reject(tx.error || Error('Orphan tile cleanup aborted'));
-  }); } finally { db.close(); }
-}
-
 el('amgConvert').onclick = async () => {
   const file = el('amgFile').files[0];
   if (!file) { amgStatus('Select a GeoPDF first.'); return; }
@@ -7519,13 +7432,8 @@ el('amgConvert').onclick = async () => {
   } catch (error) {
     console.error('AMG conversion', error);
     amgStatus('TERaH stopped: ' + error.message);
-    if (tempId) {
-      // Failed conversions are not retained as saved maps.
-      const records = await dbAction('readonly', 'getAll').catch(() => []);
-      if (!records.some(record => record.id === tempId)) {
-        await cleanOrphanTiles(records).catch(console.error);
-      }
-    }
+    // buildTiles cleans its own failed attempt. Do not sweep other imports:
+    // another tab may be writing tiles before its map record is committed.
   } finally {
     // Release PDF.js page caches, workers and decoded images after each import.
     if (pdfDoc) {
@@ -7539,7 +7447,7 @@ el('amgConvert').onclick = async () => {
 
 try {
   const records = await dbAction('readonly', 'getAll');
-  await cleanOrphanTiles(records);
+  // No automatic orphan sweep: another tab may be converting a map.
   for (const record of records) showMap(record, false);
   await refresh();
 } catch (error) { amgStatus('IndexedDB unavailable: ' + error.message); }
