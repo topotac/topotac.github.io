@@ -6776,7 +6776,7 @@ clearGpxButton.addEventListener("click", function () {
       const label=document.createElement('span');label.textContent=shortPointName(p.name);if(label.textContent)shape.bindTooltip(label,{permanent:true,direction:'center',className:'tt-polygon-label',interactive:false});shape.bindPopup(d);
     }featureSnapshots.set(3,polygonSnapshot.key);}
     personnelUnits=units;renderPersonnel();if(pg.error)throw pg.error;status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());}catch(e){if(epoch===generation)status('Sync failed; displayed data may be stale: '+e.message);}finally{clearTimeout(deadline);refreshing=false;if(pending){pending=false;refresh();}}}
-    async function activate(r){group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;connectedLabel(r.unit_id, 'Loading…');client.rpc('topotac_group_name',{p_group_id:r.group_id}).then(({data,error})=>{if(group===r)connectedLabel(r.unit_id,!error&&typeof data==='string'&&data?data:'Name unavailable');}).catch(()=>{if(group===r)connectedLabel(r.unit_id,'Name unavailable');});layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);if(workspace.layers?.[names[i]]!==false)l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions','shared_polygons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}
+    async function activate(r){group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;connectedLabel(r.unit_id, 'Loading…');client.rpc('topotac_group_name',{p_group_id:r.group_id}).then(({data,error})=>{if(group===r)connectedLabel(r.unit_id,!error&&typeof data==='string'&&data?data:'Name unavailable');}).catch(()=>{if(group===r)connectedLabel(r.unit_id,'Name unavailable');});layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions','shared_polygons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>refresh()));channel.subscribe();timer=setInterval(refresh,30000);await refresh();}
     async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);workspace.team={group_id:r.group_id,unit_id:r.unit_id,user_id:s.user.id};saveWorkspace();await activate(r);}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     async function restore(){if(busy||group||!workspace.team)return;busy=true;const saved=workspace.team;el('tcActions').hidden=false;el('tcForm').querySelector('button').disabled=true;try{await init();const session=check(await client.auth.getSession()).session;if(!session||session.user.id!==saved.user_id){delete workspace.team;saveWorkspace();el('tcActions').hidden=true;status('Session expired. Connect again.');return;}check(await client.rpc('topotac_get_positions_v2',{p_group_id:saved.group_id}));if(workspace.team===saved)await activate(saved);}catch(e){status('Team reconnect pending: '+e.message);el('tcToggle').textContent='TEAM CONNECT · RETRYING';}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     setInterval(restore,30000);window.addEventListener('online',restore);
@@ -6897,18 +6897,10 @@ clearGpxButton.addEventListener("click", function () {
   for(const id of ['featuresButton','featuresMenu','polygonPanel']){L.DomEvent.disableClickPropagation(fp(id));L.DomEvent.disableScrollPropagation(fp(id));}
   renderPolygons();
 
-  // Restore registered map layers before attaching persistence listeners.
-  const savedLayers=workspace.layers||{};
-  const registered=layerControl._layers.slice();
-  const savedBase=registered.find(x=>!x.overlay&&x.name===workspace.base);
-  if(savedBase){registered.filter(x=>!x.overlay&&x!==savedBase).forEach(x=>map.removeLayer(x.layer));if(!map.hasLayer(savedBase.layer))map.addLayer(savedBase.layer);}
-  registered.filter(x=>x.overlay&&typeof savedLayers[x.name]==='boolean').forEach(x=>{if(savedLayers[x.name])map.addLayer(x.layer);else map.removeLayer(x.layer);});
-  if(Number.isFinite(workspace.opacity)&&workspace.opacity>=0&&workspace.opacity<=100){opacitySlider.value=workspace.opacity;opacitySlider.dispatchEvent(new Event('input'));}
-  if(Array.isArray(workspace.center)&&workspace.center.length===2&&workspace.center.every(Number.isFinite)&&Number.isFinite(workspace.zoom))map.setView(workspace.center,workspace.zoom);
-  map.on('moveend',()=>{const c=map.getCenter();workspace.center=[c.lat,c.lng];workspace.zoom=map.getZoom();saveWorkspace();});
-  map.on('baselayerchange',e=>{workspace.base=e.name;saveWorkspace();});
-  map.on('overlayadd overlayremove',e=>{if(e.name&&(!['Team Points','Team Lines','Personnel Positions','Team Polygons'].includes(e.name)||tc.connected())&&layerControl._layers.some(x=>x.layer===e.layer&&x.overlay)&&!e.layer.amgOpacity){workspace.layers=workspace.layers||{};workspace.layers[e.name]=e.type==='overlayadd';saveWorkspace();}});
-  opacitySlider.addEventListener('input',()=>{workspace.opacity=Number(opacitySlider.value);saveWorkspace();});
+  // Fixed startup defaults; only GPS, wake and team session persist here.
+  // GeoPDF visibility is managed separately by the GeoPDF importer.
+  for(const key of ['center','zoom','base','layers','opacity']) delete workspace[key];
+  saveWorkspace();
   tc.restore();
   if(workspace.gps){restoringGps=true;gpsButton.click();restoringGps=false;}
 
