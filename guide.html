@@ -939,19 +939,24 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <h3>3. Recommended settings</h3>
 <dl style="margin:0">
 <dt><strong>Location accuracy — High</strong></dt><dd>Prioritize accurate GPS fixes.</dd>
-<dt><strong>Distance — 30 meters</strong></dt><dd>Approximately 98 feet of movement between distance-triggered reports.</dd>
-<dt><strong>Stationary heartbeat — 60 seconds</strong></dt><dd>Periodic reporting while stationary. The tested app does not accept 30 seconds for this setting.</dd>
-<dt><strong>Offline buffering — OFF</strong></dt><dd>Avoid uploading a backlog of old positions after connectivity returns.</dd>
+<dt><strong>Distance — 0 (Movement disabled)</strong></dt><dd>Disables distance-based reporting, not GPS. Setting Distance to zero reveals the Interval setting on the tested Android version.</dd>
+<dt><strong>Interval — 30 seconds</strong></dt><dd>Change the default 300 seconds (five minutes) to 30 seconds for regular reporting whether moving or stationary.</dd>
+<dt><strong>Stop Detection — OFF</strong></dt><dd>Use continuous time-based reporting. Stationary Heartbeat is not used with Stop Detection off.</dd>
+<dt><strong>Offline Buffering — ON</strong></dt><dd>Allows retries after connectivity interruptions. Buffered reports may remain on the phone temporarily; older reports cannot overwrite newer positions on the server.</dd>
 <dt><strong>Wake Lock — ON</strong></dt><dd>On supported Android devices, helps keep background processing active; may increase battery use.</dd>
-<dt><strong>Stop Detection — ON</strong></dt><dd>Intended to conserve battery when stationary. Verify heartbeat and movement reporting on your phone before field use.</dd>
-<dt><strong>System Location — OFF</strong></dt><dd>Retain the tested provider configuration where this option exists.</dd>
+<dt><strong>System Location — ON</strong></dt><dd>Uses the Android system location provider in the tested configuration. This is not a confirmed requirement for all phones.</dd>
 </dl>
-<p>Options vary by platform and version. Actual reporting intervals depend on GPS, operating-system restrictions and connectivity.</p>
+<p>These are the current Android pilot settings. Distance-based filtering and delayed stationary heartbeats caused gaps during testing. Options vary by platform and version; actual reporting intervals depend on GPS, operating-system restrictions and connectivity. Extended screen-off reliability with this configuration is still being verified.</p>
 </section>
 <section class="card">
 <h3>4. Start, verify and stop reporting</h3>
-<ol><li>Start tracking in Traccar Client.</li><li>Open TOPOTAC on another device and connect to the same team.</li><li>Enable Personnel Positions in the layer menu.</li><li>Tap your marker and verify coordinates, elevation when available, and last report time.</li><li>Lock the reporting phone and verify fresh reports continue for several minutes, both stationary and moving.</li><li>At the end of your assignment, stop tracking in Traccar Client.</li></ol>
-<p>Closing TOPOTAC, disconnecting Team Connect, or turning off browser GPS does not stop Traccar. Stop it separately. Check battery consumption over a full shift and carry a suitable charging source.</p>
+<ol><li>Start tracking in Traccar Client.</li><li>Open TOPOTAC on another device and connect to the same team.</li><li>Enable Personnel Positions in the layer menu.</li><li>Tap your marker and verify coordinates, elevation when available, and last report time.</li><li>Verify the report age resets approximately every 30 seconds for five minutes while stationary. Then lock the reporting phone for at least 15 minutes and verify fresh reports continue. Test while moving as well.</li><li>At the end of your assignment, switch tracking OFF in Traccar Client. Switch it ON again when needed; the settings and credentials are retained.</li></ol>
+<p>Closing TOPOTAC, disconnecting Team Connect, or turning off browser GPS does not stop Traccar. Your last reported position remains visible until the 24-hour cleanup removes it. Stop it separately. Check battery consumption over a full shift and carry a suitable charging source.</p>
+</section>
+<section class="card">
+<h3>5. Switch to another team</h3>
+<ol><li>Switch tracking OFF in Traccar Client.</li><li>Disconnect from the old team in TOPOTAC.</li><li>Connect to the new team using your Unit ID and its team password. This establishes the required team membership.</li><li>In Traccar, change Device Identifier to <kbd>UnitID:NewTeamPassword</kbd> (for example, <kbd>253:ExamplePassword</kbd>).</li><li>Switch tracking ON and verify your position appears in the new team.</li></ol>
+<p>The Server URL and all other settings stay the same. The previous team receives no further Traccar reports from that identifier; any retained last position ages out under the existing cleanup rules. Traccar cannot automatically register a new team member.</p>
 </section>
 <section class="card">
 <h3>Browser GPS and Traccar together</h3>
@@ -961,7 +966,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <section class="card">
 <h3>Privacy and operational limitations</h3>
 <p>TOPOTAC retains the latest personnel position per team Unit ID, with coordinates, accuracy, elevation and report time. Positions are subject to the existing 24-hour cleanup. Traccar may transmit additional telemetry by default, but the TOPOTAC receiver does not extract or store speed, heading, battery or charging data. No shared route history is created.</p>
-<p>Internet connectivity is required to deliver reports. During an outage the last position remains visible until it expires; its age increases. A shared team password is not individual identity verification. Do not share credentials outside your authorized team.</p>
+<p>Internet connectivity is required to deliver reports. During an outage the last position remains visible until it expires; its age increases. A shared team password is not individual identity verification. Do not share credentials outside your authorized team. Traccar diagnostic logs can contain your team password and GPS coordinates; do not publish or share unredacted logs.</p>
 <div class="callout"><strong>Send SOS is not supported by TOPOTAC.</strong> It does not alert team members, dispatch or 911 through TOPOTAC. Do not rely on this feature for emergencies. Personnel markers are situational awareness only, not proof of safety or a replacement for radio communications, accountability or emergency procedures.</div>
 <p class="small-note">Pilot integration: extended field testing and additional authentication abuse protection are pending. Use only with authorized test teams until production readiness is confirmed.</p>
 </section>
