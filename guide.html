@@ -378,7 +378,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <li><strong>Personnel Positions</strong><span class="layer-description"> — Latest team GPS reports; when connected.</span>
 </li>
 </ol>
-<p>Choose one base map at a time; check or uncheck overlays independently. Imported GPX files and saved GeoPDF maps add their own named overlay entries when loaded, so those entries may appear in addition to this default list. Long filenames may be shortened visually in the menu. The <strong>GEOPDF</strong> button in the layer menu opens the GeoPDF importer; it is not an overlay checkbox.</p>
+<p>Choose one base map at a time; check or uncheck overlays independently. Imported GPX files and saved GeoPDF maps add their own named overlay entries when loaded, so those entries may appear in addition to this default list. Long filenames may be shortened visually in the menu. The <strong>GEOPDF</strong> button in the layer menu opens the GeoPDF importer; it is not an overlay checkbox. Private feature and GPS track layers start enabled; team feature and personnel layers are enabled on connection or reconnection. Saved GeoPDF visibility is remembered separately.</p>
 </section>
 <h2 class="section-title" id="geopdf-import">GEOPDF Import — local incident and terrain maps</h2>
 <div class="grid">
@@ -488,7 +488,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 </div>
       LiDAR hillshade emphasizes landform and terrain shape. Use the
       <strong>LiDAR opacity</strong> slider to adjust its visibility
-      over the selected base map. When OR LiDAR is enabled, the hillshade loads only at <strong>zoom 12 or higher</strong>. Below zoom 12 it is hidden to avoid unnecessary statewide image requests; zooming back in restores it automatically.
+      over the selected base map. The initial opacity is 80%. When OR LiDAR is enabled, the hillshade loads only at <strong>zoom 12 or higher</strong>. Below zoom 12 it is hidden to avoid unnecessary statewide image requests; zooming back in restores it automatically.
       <div class="callout">
         A hillshade is a shaded terrain visualization; it is not
         the same thing as a survey-grade elevation measurement. The underlying terrain model is derived from airborne laser measurements; displayed hillshade is a visualization, not a legal survey.
@@ -720,13 +720,13 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <p class="small-note">SCREEN MUST STAY ON TO RECORD</p>
 <div class="control-demo"><span class="recording">GPS ON (ACTIVE)</span><span>CLEAR GPS</span><span>SAVE GPX</span><span>GPS STATS</span>
 </div>
-<p><strong>GPS ON:</strong> Requests browser location permission, shows your position and records the route as GPS fixes arrive. The button turns bright red while active; turn GPS off to stop updates. The map centers on the first reported position.</p>
+<p><strong>GPS ON:</strong> Requests browser location permission, shows your position and records the route as GPS fixes arrive. The button turns bright red while active; turn GPS off to stop updates. When GPS is manually started, the map centers on the first reported position. On reload, the previous GPS on/off setting is restored without automatically recentering the map.</p>
 <p><strong>CLEAR GPS:</strong> Clears recorded GPS track segments without switching GPS positioning off.</p>
 <p><strong>SAVE GPX:</strong> Downloads the recorded GPS track as a GPX file. It does not stop recording or clear the current track. Save a copy before clearing browser data.</p>
 <p><strong>GPS STATS:</strong> Expands or collapses the live GPS readout described below.</p>
 <div class="legend-row"><span class="dot" style="background:#2583ff"></span>Current GPS position / accuracy indicator</div>
 <div class="legend-row"><span class="swatch" style="background:#00a6ff"></span>Recorded GPS track</div>
-<p>Use the <strong>Private GPS Track</strong> checkbox in the layer menu to hide or show the line without stopping GPS recording. Interrupted tracking may appear as separate segments.</p>
+<p>Use the <strong>Private GPS Track</strong> checkbox in the layer menu to hide or show the line without stopping GPS recording. Interrupted tracking may appear as separate segments. Browser GPS tracks are saved locally in IndexedDB when storage is available and restored on reopening. Export GPX backups and clear unneeded tracks periodically.</p>
 <div class="callout">For reliable online recording, keep the browser active and the device screen awake. Phone browsers can suspend location updates when the screen locks or the browser goes into the background. GPS requires location permission, device location services, and HTTPS. This browser-based recorder is not a substitute for a dedicated continuous-duty GPS logger.</div>
 </section>
 <section class="card">
@@ -854,7 +854,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <p><strong>FEATURES → LINE:</strong> Open FEATURES and choose LINE. Tap the map to place each vertex in order; the line connects the taps. This is tap-to-place drawing, not freehand.</p>
 <p>The temporary toolbar shows <strong>UNDO</strong> (remove the last vertex), <strong>FINISH</strong> (finish a line with at least two vertices), <strong>CANCEL</strong> (discard the unfinished line), and <strong>DELETE ALL LINES</strong> (remove all saved drawn lines after confirmation). DELETE ALL LINES does not discard the unfinished line or remove imported GPX tracks or marked points. A tip reminds you: <strong>Tap a finished line for Hose Lay, Line Construction, GPX export, or deletion.</strong>
 </p>
-<p>After FINISH, enter a line name and choose Orange, Red, Blue, or Black from the color dropdown, then tap <strong>SAVE LINE</strong>. The completed line is saved automatically in this browser and restored when you reopen TopoTac. Repeat to draw more lines. See the <a href="#hose-lay">Hose Lay Profile guide</a> for pressure calculations and chart interpretation.</p>
+<p>After FINISH, enter a line name and choose Orange, Red, Yellow, Green, Blue, Purple, Pink, Black, White or Cyan from the color dropdown, then tap <strong>SAVE LINE</strong>. The completed line is saved automatically in this browser and restored when you reopen TopoTac. Repeat to draw more lines. See the <a href="#hose-lay">Hose Lay Profile guide</a> for pressure calculations and chart interpretation.</p>
 <p>Small distance dots appear along saved lines at <strong>100-foot intervals</strong> from the starting point, following bends in the route. Every fifth dot (500 feet, 1,000 feet, etc.) is slightly larger for easier counting. The dots hide with the Private Lines layer and disappear when their line is deleted.<br/>The <strong>Private Lines</strong> checkbox in the upper-right Layers menu shows or hides completed lines without deleting them. It is checked by default.</p>
 <p><strong>Tap any finished line</strong> to see its name and length, <strong>EDIT VERTICES</strong> to adjust its shape, <strong>HOSE LAY PROFILE</strong> for terrain and pressure estimates, <strong>EXPORT GPX</strong> to download that line as a separate GPX file, or <strong>DELETE LINE</strong> to remove it. Exporting does not delete the saved line.</p>
 <h3>EDIT VERTICES — adjust a saved line</h3>
@@ -878,8 +878,8 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <div class="grid">
 <section class="card">
 <h3>FEATURES → POLYGON</h3>
-<p>Tap the map to place at least three corners. Enter a name, select a color and adjust fill opacity. UNDO removes the last corner; FINISH saves the area; CANCEL discards the draft. Crossing or duplicate edges are rejected.</p>
-<p>Tap a saved polygon to see its full name, acreage and perimeter. Its map label is shortened, like a marked point. EXPORT GPX saves the closed boundary as a track, not its fill or color.</p>
+<p>Tap the map to place at least three corners. Enter a name, select a color (the same ten choices as drawn lines) and adjust fill opacity. UNDO removes the last corner; FINISH saves the area; CANCEL discards the draft. Crossing or duplicate edges are rejected.</p>
+<p>Tap a saved polygon to see its full name, acreage and perimeter. Its map label is shortened, like a marked point. Smaller polygons are drawn above larger polygons to help select overlapping areas; saved lines and point markers are above polygon shapes. EXPORT GPX saves the closed boundary as a track, not its fill or color.</p>
 <p>DELETE ALL POLYGONS removes private polygons only, after confirmation. The Private Polygons layer controls visibility.</p>
 </section>
 <section class="card">
@@ -892,7 +892,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <section class="card">
 <h3>Connect to a team</h3>
 <p>Open TOOLS → TEAM CONNECT. Enter your Unit ID (up to 32 letters, numbers, hyphens or underscores; no spaces) and the Group password supplied for your team. Tap SUBMIT. The connected button identifies your unit and team when available. Use DISCONNECT to leave the local team session.</p>
-<p>Team Connect is optional; private mapping works without connecting. Team features require internet access.</p>
+<p>Team Connect is optional; private mapping works without connecting. Team features require internet access. The browser attempts to restore a saved team session on reopening. The screen-awake preference is remembered. DISCONNECT clears the local team selection but retains the device authentication session for reconnecting.</p>
 </section>
 <section class="card">
 <h3>Private and shared features</h3>
@@ -915,20 +915,20 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <div class="legend-row"><span class="dot" style="background:#e9b400"></span>5 to under 15 minutes</div>
 <div class="legend-row"><span class="dot" style="background:#d62828"></span>15 to under 60 minutes</div>
 <div class="legend-row"><span class="dot" style="background:#555"></span>60 minutes or older</div>
-<p>Tap a personnel marker to see Unit ID, report age, last report time, coordinates and elevation when available. Tap an overlapping personnel cluster to spread markers for selection; the displayed separation does not change reported coordinates.</p>
+<p>Tap a personnel marker to see Unit ID, report age, last report time, coordinates and elevation when available. The age is calculated when the marker popup is built; reopen the popup for an updated reading. Check Team Connect sync status if reports appear stale. Tap an overlapping personnel cluster to spread markers for selection; the displayed separation does not change reported coordinates.</p>
 </section>
 </div>
 <h2 class="section-title" id="traccar">Traccar Client — Background Personnel GPS</h2>
-<p>Traccar Client is an optional third-party mobile app that sends personnel GPS positions to TOPOTAC while the phone screen is locked or the browser is closed. It is not required for ordinary TOPOTAC use. Background reporting has been tested on a phone; extended field testing is ongoing.</p>
+<p>Traccar Client is an optional third-party mobile app that sends personnel GPS positions to TOPOTAC while the phone screen is locked or the browser is closed. It is not required for ordinary TOPOTAC use. The recommended Android configuration successfully completed an overnight and daytime continuous-reporting test. Verify operation on each device before field use.</p>
 <div class="grid">
 <section class="card">
 <h3>1. Install Traccar Client</h3>
 <p>Download <strong>Traccar Client</strong> (not Traccar Manager) from the <a href="https://www.traccar.org/client/" target="_blank" rel="noopener noreferrer">official Traccar Client download page</a>, which provides Android and iOS download options.</p>
-<p>Allow precise location access and background location access when requested. On Android, allow background operation and consider setting battery usage to Unrestricted. Menu names vary by phone and app version. Use only on devices and teams authorized for position sharing.</p>
+<p>Allow precise location access and background location access when requested. On Android, allow background operation and set battery usage to Unrestricted where available. Menu names vary by phone and app version. Use only on devices and teams authorized for position sharing.</p>
 </section>
 <section class="card">
 <h3>2. Connect to TOPOTAC</h3>
-<p>First connect to your team in TOPOTAC using TEAM CONNECT. The current Traccar receiver requires an existing active Unit ID in that team.</p>
+<p>Connect to your team in TOPOTAC using TEAM CONNECT. The Traccar receiver requires an existing active Unit ID in that team. If tracking is started first, reports are not accepted until membership exists; subsequent reports should then work without restarting Traccar.</p>
 <p>In Traccar Client, enter the following <strong>Server URL</strong> exactly:</p>
 <div style="overflow-wrap:anywhere;background:#252527;padding:10px;border-radius:6px"><code id="traccar-url">https://sgcjaewvatqlhmpkrxru.supabase.co/functions/v1/traccar</code></div>
 <button type="button" class="button" style="background:#252527;margin-top:8px;cursor:pointer" onclick="navigator.clipboard.writeText(document.getElementById('traccar-url').textContent).then(()=>this.textContent='COPIED',()=>this.textContent='SELECT AND COPY URL')">COPY SERVER URL</button>
@@ -936,17 +936,26 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <p>Example: <kbd>ENG-12:ExamplePassword</kbd> (illustration only). Use your own existing Unit ID and actual team password, separated by a colon with no added spaces. Do not enter the password in the separate app settings-lock password field. Keep the identifier private; it contains your team credential.</p>
 </section>
 <section class="card">
-<h3>3. Recommended settings</h3>
+<h3>3. Recommended Android settings (tested)</h3>
 <dl style="margin:0">
-<dt><strong>Location accuracy — High</strong></dt><dd>Prioritize accurate GPS fixes.</dd>
-<dt><strong>Distance — 0 (Movement disabled)</strong></dt><dd>Disables distance-based reporting, not GPS. Setting Distance to zero reveals the Interval setting on the tested Android version.</dd>
-<dt><strong>Interval — 30 seconds</strong></dt><dd>Change the default 300 seconds (five minutes) to 30 seconds for regular reporting whether moving or stationary.</dd>
-<dt><strong>Stop Detection — OFF</strong></dt><dd>Use continuous time-based reporting. Stationary Heartbeat is not used with Stop Detection off.</dd>
-<dt><strong>Offline Buffering — ON</strong></dt><dd>Allows retries after connectivity interruptions. Buffered reports may remain on the phone temporarily; older reports cannot overwrite newer positions on the server.</dd>
-<dt><strong>Wake Lock — ON</strong></dt><dd>On supported Android devices, helps keep background processing active; may increase battery use.</dd>
-<dt><strong>System Location — ON</strong></dt><dd>Uses the Android system location provider in the tested configuration. This is not a confirmed requirement for all phones.</dd>
+<dt><strong>Location accuracy — High</strong></dt><dd>Usually uses GPS, but can fall back to lower-accuracy location when GPS is unavailable.</dd>
+<dt><strong>Distance — 0 (Movement disabled)</strong></dt><dd>Disables distance-based reporting, not GPS. On Android, this enables the Interval setting.</dd>
+<dt><strong>Interval — 30 seconds</strong></dt><dd>Requests time-based reporting whether moving or stationary; delivery every 30 seconds is not guaranteed.</dd>
+<dt><strong>Stop Detection — OFF</strong></dt><dd>Keeps Traccar in its moving state, using interval tracking. Leave Stationary Heartbeat at 60 seconds; it does nothing with Stop Detection off.</dd>
+<dt><strong>Offline Buffering — OFF</strong></dt><dd>Failed uploads are dropped rather than queued for later delivery. TOPOTAC needs the latest position, not a backlog.</dd>
+<dt><strong>Wake Lock — ON</strong></dt><dd>Android only. A partial wake lock helps prevent device sleep in the moving state, which remains active with Stop Detection off. This can increase battery use.</dd>
+<dt><strong>Use System Location — ON</strong></dt><dd>Android only. Uses the platform location provider instead of the Google Play Services fused provider. This is the tested configuration, not a universal requirement.</dd>
+<dt><strong>Background battery usage — Unrestricted</strong></dt><dd>Allow unrestricted background operation where available to reduce operating-system interruptions.</dd>
 </dl>
-<p>These are the current Android pilot settings. Distance-based filtering and delayed stationary heartbeats caused gaps during testing. Options vary by platform and version; actual reporting intervals depend on GPS, operating-system restrictions and connectivity. Extended screen-off reliability with this configuration is still being verified.</p>
+<p>These settings passed an overnight and daytime test on Android with buffering OFF. Verify each device individually; GPS availability, battery restrictions and connectivity can affect reporting.</p>
+</section>
+<section class="card">
+<h3>iPhone / iOS settings (not yet tested)</h3>
+<p>Traccar's documentation states that time-based tracking is available with Highest location accuracy, or with Distance set to zero on Android. The following iOS configuration is proposed for testing, not yet validated with TOPOTAC.</p>
+<ul><li><strong>Location accuracy:</strong> Highest (keeps GPS active).</li><li><strong>Distance:</strong> 0, if available.</li><li><strong>Interval:</strong> 30 seconds, if available.</li><li><strong>Stop Detection:</strong> OFF; stationary heartbeat is inactive.</li><li><strong>Offline Buffering:</strong> OFF.</li><li>Allow precise and background location access. Wake Lock and Use System Location are Android-only options.</li></ul>
+<p>Highest accuracy may also expose an Angle setting for heading-triggered updates. No angle value has been validated for TOPOTAC. Verify actual reporting while stationary, moving and with the screen locked before relying on iOS in the field.</p>
+<p>The optional advanced Password protects the Traccar settings screen; it is not the TOPOTAC team password.</p>
+<p><a href="https://www.traccar.org/client-configuration/" target="_blank" rel="noopener noreferrer">Official Traccar Client Configuration</a> · <a href="https://dontkillmyapp.com/" target="_blank" rel="noopener noreferrer">Android background battery restrictions by manufacturer</a></p>
 </section>
 <section class="card">
 <h3>4. Start, verify and stop reporting</h3>
@@ -968,7 +977,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <p>TOPOTAC retains the latest personnel position per team Unit ID, with coordinates, accuracy, elevation and report time. Positions are subject to the existing 24-hour cleanup. Traccar may transmit additional telemetry by default, but the TOPOTAC receiver does not extract or store speed, heading, battery or charging data. No shared route history is created.</p>
 <p>Internet connectivity is required to deliver reports. During an outage the last position remains visible until it expires; its age increases. A shared team password is not individual identity verification. Do not share credentials outside your authorized team. Traccar diagnostic logs can contain your team password and GPS coordinates; do not publish or share unredacted logs.</p>
 <div class="callout"><strong>Send SOS is not supported by TOPOTAC.</strong> It does not alert team members, dispatch or 911 through TOPOTAC. Do not rely on this feature for emergencies. Personnel markers are situational awareness only, not proof of safety or a replacement for radio communications, accountability or emergency procedures.</div>
-<p class="small-note">Pilot integration: extended field testing and additional authentication abuse protection are pending. Use only with authorized test teams until production readiness is confirmed.</p>
+<p class="small-note">Android endurance test passed. Broader field testing and additional authentication abuse protection remain pending. Use only with authorized test teams until production readiness is confirmed.</p>
 </section>
 </div>
 <h2 class="section-title" id="points-and-acreage-measurement">Points and acreage measurement</h2>
