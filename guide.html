@@ -299,6 +299,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <a href="#drawn-polygons">Private Polygons</a>
 <a href="#team-connect">Team Connect</a>
 <a href="#personnel-gps">Personnel GPS</a>
+<a href="#traccar">Traccar — Background Personnel GPS</a>
 <a href="#points-and-acreage-measurement">Points and acreage measurement</a>
 <a href="#coordinate-display">Coordinate display</a>
 </div>
@@ -904,8 +905,8 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <div class="grid">
 <section class="card">
 <h3>Share your current position</h3>
-<p>While connected, turn GPS on. GPS · SHARING indicates that reporting is active. Fresh fixes are sent approximately every 30 seconds while the browser is active. Keep screen awake during GPS is optional and depends on browser support. Turning GPS off or disconnecting stops reporting; the last report may remain visible.</p>
-<p>Only the latest position per reporting device is maintained by the live position system; this is not a shared track history. Other users can still observe or independently record displayed positions.</p>
+<p>While connected, turn GPS on. GPS · SHARING indicates that reporting is active. Fresh fixes are sent approximately every 30 seconds while the browser is active. Keep screen awake during GPS is optional and depends on browser support. Turning GPS off or disconnecting stops browser reporting; the last report may remain visible. An independently running Traccar Client continues reporting until stopped in that app.</p>
+<p>Only the latest position per team Unit ID is maintained by the live position system; this is not a shared track history. Other users can still observe or independently record displayed positions.</p>
 <div class="callout">A marker is a last reported position, not proof of current location or safety. Screen locking, connectivity loss and browser suspension can interrupt reports.</div>
 </section>
 <section class="card">
@@ -915,6 +916,54 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <div class="legend-row"><span class="dot" style="background:#d62828"></span>15 to under 60 minutes</div>
 <div class="legend-row"><span class="dot" style="background:#555"></span>60 minutes or older</div>
 <p>Tap a personnel marker to see Unit ID, report age, last report time, coordinates and elevation when available. Tap an overlapping personnel cluster to spread markers for selection; the displayed separation does not change reported coordinates.</p>
+</section>
+</div>
+<h2 class="section-title" id="traccar">Traccar Client — Background Personnel GPS</h2>
+<p>Traccar Client is an optional third-party mobile app that sends personnel GPS positions to TOPOTAC while the phone screen is locked or the browser is closed. It is not required for ordinary TOPOTAC use. Background reporting has been tested on a phone; extended field testing is ongoing.</p>
+<div class="grid">
+<section class="card">
+<h3>1. Install Traccar Client</h3>
+<p>Download <strong>Traccar Client</strong> (not Traccar Manager) from the <a href="https://www.traccar.org/client/" target="_blank" rel="noopener noreferrer">official Traccar Client download page</a>, which provides Android and iOS download options.</p>
+<p>Allow precise location access and background location access when requested. On Android, allow background operation and consider setting battery usage to Unrestricted. Menu names vary by phone and app version. Use only on devices and teams authorized for position sharing.</p>
+</section>
+<section class="card">
+<h3>2. Connect to TOPOTAC</h3>
+<p>First connect to your team in TOPOTAC using TEAM CONNECT. The current Traccar receiver requires an existing active Unit ID in that team.</p>
+<p>In Traccar Client, enter the following <strong>Server URL</strong> exactly:</p>
+<div style="overflow-wrap:anywhere;background:#252527;padding:10px;border-radius:6px"><code id="traccar-url">https://sgcjaewvatqlhmpkrxru.supabase.co/functions/v1/traccar</code></div>
+<button type="button" class="button" style="background:#252527;margin-top:8px;cursor:pointer" onclick="navigator.clipboard.writeText(document.getElementById('traccar-url').textContent).then(()=>this.textContent='COPIED',()=>this.textContent='SELECT AND COPY URL')">COPY SERVER URL</button>
+<p><strong>Device Identifier:</strong> <kbd>UnitID:TeamPassword</kbd></p>
+<p>Example: <kbd>ENG-12:ExamplePassword</kbd> (illustration only). Use your own existing Unit ID and actual team password, separated by a colon with no added spaces. Do not enter the password in the separate app settings-lock password field. Keep the identifier private; it contains your team credential.</p>
+</section>
+<section class="card">
+<h3>3. Recommended settings</h3>
+<dl style="margin:0">
+<dt><strong>Location accuracy — High</strong></dt><dd>Prioritize accurate GPS fixes.</dd>
+<dt><strong>Distance — 30 meters</strong></dt><dd>Approximately 98 feet of movement between distance-triggered reports.</dd>
+<dt><strong>Stationary heartbeat — 60 seconds</strong></dt><dd>Periodic reporting while stationary. The tested app does not accept 30 seconds for this setting.</dd>
+<dt><strong>Offline buffering — OFF</strong></dt><dd>Avoid uploading a backlog of old positions after connectivity returns.</dd>
+<dt><strong>Wake Lock — ON</strong></dt><dd>On supported Android devices, helps keep background processing active; may increase battery use.</dd>
+<dt><strong>Stop Detection — ON</strong></dt><dd>Intended to conserve battery when stationary. Verify heartbeat and movement reporting on your phone before field use.</dd>
+<dt><strong>System Location — OFF</strong></dt><dd>Retain the tested provider configuration where this option exists.</dd>
+</dl>
+<p>Options vary by platform and version. Actual reporting intervals depend on GPS, operating-system restrictions and connectivity.</p>
+</section>
+<section class="card">
+<h3>4. Start, verify and stop reporting</h3>
+<ol><li>Start tracking in Traccar Client.</li><li>Open TOPOTAC on another device and connect to the same team.</li><li>Enable Personnel Positions in the layer menu.</li><li>Tap your marker and verify coordinates, elevation when available, and last report time.</li><li>Lock the reporting phone and verify fresh reports continue for several minutes, both stationary and moving.</li><li>At the end of your assignment, stop tracking in Traccar Client.</li></ol>
+<p>Closing TOPOTAC, disconnecting Team Connect, or turning off browser GPS does not stop Traccar. Stop it separately. Check battery consumption over a full shift and carry a suitable charging source.</p>
+</section>
+<section class="card">
+<h3>Browser GPS and Traccar together</h3>
+<p>TOPOTAC browser GPS reports approximately every 30 seconds while active and provides the local blue GPS dot and private track recording. Traccar provides independent background personnel reporting. Both can report under the same team Unit ID, updating the same personnel marker rather than creating two markers.</p>
+<p>Traccar does not create a private GPX track in TOPOTAC or drive the browser's local GPS dot. The browser's screen-awake requirement still applies to its own track recording.</p>
+</section>
+<section class="card">
+<h3>Privacy and operational limitations</h3>
+<p>TOPOTAC retains the latest personnel position per team Unit ID, with coordinates, accuracy, elevation and report time. Positions are subject to the existing 24-hour cleanup. Traccar may transmit additional telemetry by default, but the TOPOTAC receiver does not extract or store speed, heading, battery or charging data. No shared route history is created.</p>
+<p>Internet connectivity is required to deliver reports. During an outage the last position remains visible until it expires; its age increases. A shared team password is not individual identity verification. Do not share credentials outside your authorized team.</p>
+<div class="callout"><strong>Send SOS is not supported by TOPOTAC.</strong> It does not alert team members, dispatch or 911 through TOPOTAC. Do not rely on this feature for emergencies. Personnel markers are situational awareness only, not proof of safety or a replacement for radio communications, accountability or emergency procedures.</div>
+<p class="small-note">Pilot integration: extended field testing and additional authentication abuse protection are pending. Use only with authorized test teams until production readiness is confirmed.</p>
 </section>
 </div>
 <h2 class="section-title" id="points-and-acreage-measurement">Points and acreage measurement</h2>
