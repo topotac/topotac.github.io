@@ -363,7 +363,7 @@
   <header>
    <div>
     <h1>
-     JOCOSH <span id="radioStatus" aria-live="polite">— 5W Handheld</span>
+     JOCOSH <span id="radioStatus" aria-live="polite">— Sexton · 5W Handheld</span>
     </h1>
     <small>
      Josephine County · Radio coverage assessment
@@ -481,7 +481,7 @@
    let mode=5, activeImage=null, activeKey='';
    for(const [name,point] of Object.entries(sites)) L.circleMarker(point,{radius:6,color:'#fff',weight:2,fillColor:'#172c43',fillOpacity:1}).bindTooltip(name,{permanent:true,direction:'top'}).addTo(map);
    function setRadio(n){mode=n;for(const x of [5,50]){$('p'+x).classList.toggle('active',x===n);$('p'+x).setAttribute('aria-pressed',x===n);}syncCoverage();}
-   function syncCoverage(){const site=$('site').value,key=site+'_JOCOSH_'+mode+'W_01A';if(key!==activeKey){if(activeImage)map.removeLayer(activeImage);activeKey=key;activeImage=L.imageOverlay('JOCOSH/'+key+'.png',bounds,{pane:'rf'});activeImage.on('error',()=>{$('coords').textContent='Coverage image unavailable.';});}activeImage.setOpacity(+$('opacity').value/100);if($('coverage').checked)activeImage.addTo(map);else map.removeLayer(activeImage);$('pct').textContent=$('opacity').value+'%';$('radioStatus').textContent='— '+mode+'W '+(mode===5?'Handheld':'Vehicle');$('description').textContent='Predicted ability to reach '+(site==='Combined'?'at least one of the four repeaters':site)+'.';}
+   function syncCoverage(){const site=$('site').value,key=site+'_JOCOSH_'+mode+'W_01A';if(key!==activeKey){if(activeImage)map.removeLayer(activeImage);activeKey=key;activeImage=L.imageOverlay('JOCOSH/'+key+'.png',bounds,{pane:'rf'});activeImage.on('error',()=>{$('coords').textContent='Coverage image unavailable.';});}activeImage.setOpacity(+$('opacity').value/100);if($('coverage').checked)activeImage.addTo(map);else map.removeLayer(activeImage);$('pct').textContent=$('opacity').value+'%';$('radioStatus').textContent='— '+(site==='Combined'?'All sites':site)+' · '+mode+'W '+(mode===5?'Handheld':'Vehicle');$('description').textContent='Predicted ability to reach '+(site==='Combined'?'at least one of the four repeaters':site)+'.';}
    $('site').onchange=syncCoverage;$('p5').onclick=()=>setRadio(5);$('p50').onclick=()=>setRadio(50);$('coverage').onchange=syncCoverage;$('opacity').oninput=syncCoverage;$('site').value='Sexton';syncCoverage();
    const cache=new Map();
    async function lookup(name,w,point){const key=name+'_'+w+'W';if(!cache.has(key))cache.set(key,fetch('JOCOSH/'+key+'.bin').then(r=>{if(!r.ok)throw Error('Data unavailable');return r.arrayBuffer();}).then(b=>new DataView(b)).catch(e=>{cache.delete(key);throw e;}));const data=await cache.get(key);const rad=Math.PI/180,[lat,lon]=sites[name],a=lat*rad,b=point.lat*rad,dl=(point.lng-lon)*rad;const angle=Math.atan2(Math.sin(dl)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(dl));const az=(Math.round(angle/rad)+360)%360;const hav=Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin(dl/2)**2;const km=12742*Math.asin(Math.min(1,Math.sqrt(hav)));const idx=Math.round(km/.050025);if(idx<2||idx>=2002)return null;const v=data.getInt16((az*2002+idx)*2,true);return v===-32768?null:v/100;}
