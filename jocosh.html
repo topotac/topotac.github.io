@@ -359,6 +359,9 @@
     #addressSearchForm .search button { flex-shrink: 0; }
    .leaflet-tooltip.repeater-active { background: #ff861c; border-color: #a94400; color: #171717; font-weight: bold; opacity: 1 !important; }
    .leaflet-tooltip-top.repeater-active::before { border-top-color: #ff861c; }
+   .leaflet-tooltip.repeater-label { cursor:pointer; pointer-events:auto; text-align:center; color:#666; background:#f5f5f5; }
+   .leaflet-tooltip.repeater-label.repeater-active { color:#171717; background:#ff861c; }
+   .repeater-power { font-size:11px; line-height:1.15; }
    </style>
  </head>
  <body>
@@ -482,9 +485,16 @@
    const sites = {Sexton:[42.60035,-123.3659],Onion:[42.4545,-123.617],Bluey:[42.38247,-123.2757], '8Dollar':[42.25822,-123.6621]};
    let mode=5, activeImage=null, activeKey='';
    const repeaterMarkers = {};
-   for(const [name,point] of Object.entries(sites)) repeaterMarkers[name] = L.circleMarker(point,{radius:6,color:'#fff',weight:2,fillColor:'#172c43',fillOpacity:1}).bindTooltip(name,{permanent:true,direction:'top'}).addTo(map);
+   function selectRepeater(name){ $('site').value=name; map.closePopup(); syncCoverage(); }
+   for(const [name,point] of Object.entries(sites)) {
+     const marker=L.circleMarker(point,{radius:6,color:'#fff',weight:2,fillColor:'#172c43',fillOpacity:1,bubblingMouseEvents:false}).bindTooltip(name,{permanent:true,direction:'top',className:'repeater-label',interactive:true}).addTo(map);
+     repeaterMarkers[name]=marker;
+     marker.on('click',e=>{L.DomEvent.stopPropagation(e);selectRepeater(name);});
+     const el=marker.getTooltip().getElement();
+     if(el){L.DomEvent.disableClickPropagation(el);L.DomEvent.on(el,'click',e=>{L.DomEvent.stop(e);selectRepeater(name);});el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Select '+name+' coverage');L.DomEvent.on(el,'keydown',e=>{if(e.key==='Enter'||e.key===' '){L.DomEvent.stop(e);selectRepeater(name);}});}
+   }
    function setRadio(n){if(mode!==n)map.closePopup();mode=n;for(const x of [5,50]){$('p'+x).classList.toggle('active',x===n);$('p'+x).setAttribute('aria-pressed',x===n);}syncCoverage();}
-   function syncCoverage(){const site=$('site').value,key=site+'_JOCOSH_'+mode+'W_01A';for(const [name,marker] of Object.entries(repeaterMarkers)){const el=marker.getTooltip().getElement();if(el)el.classList.toggle('repeater-active',site==='Combined'||site===name);}if(key!==activeKey){if(activeImage)map.removeLayer(activeImage);activeKey=key;activeImage=L.imageOverlay('JOCOSH/'+key+'.png',bounds,{pane:'rf'});activeImage.on('error',()=>{$('coords').textContent='Coverage image unavailable.';});}activeImage.setOpacity(+$('opacity').value/100);if($('coverage').checked)activeImage.addTo(map);else map.removeLayer(activeImage);$('pct').textContent=$('opacity').value+'%';$('radioStatus').textContent='— '+(site==='Combined'?'All sites':site)+' · '+mode+'W '+(mode===5?'Handheld':'Vehicle');$('description').textContent='Predicted ability to reach '+(site==='Combined'?'at least one of the four repeaters':site)+'.';}
+   function syncCoverage(){const site=$('site').value,key=site+'_JOCOSH_'+mode+'W_01A';for(const [name,marker] of Object.entries(repeaterMarkers)){const active=site==='Combined'||site===name;const tip=marker.getTooltip();tip.setContent(name+(active?'<div class="repeater-power">'+mode+'W TB</div>':''));const el=tip.getElement();if(el){el.classList.toggle('repeater-active',active);el.setAttribute('aria-pressed',String(active));}marker.setStyle({fillColor:active?'#ff861c':'#64748b'});}if(key!==activeKey){if(activeImage)map.removeLayer(activeImage);activeKey=key;activeImage=L.imageOverlay('JOCOSH/'+key+'.png',bounds,{pane:'rf'});activeImage.on('error',()=>{$('coords').textContent='Coverage image unavailable.';});}activeImage.setOpacity(+$('opacity').value/100);if($('coverage').checked)activeImage.addTo(map);else map.removeLayer(activeImage);$('pct').textContent=$('opacity').value+'%';$('radioStatus').textContent='— '+(site==='Combined'?'All sites':site)+' · '+mode+'W '+(mode===5?'Handheld':'Vehicle');$('description').textContent='Predicted ability to reach '+(site==='Combined'?'at least one of the four repeaters':site)+'.';}
    $('site').onchange=()=>{map.closePopup();syncCoverage();};$('p5').onclick=()=>setRadio(5);$('p50').onclick=()=>setRadio(50);$('coverage').onchange=syncCoverage;$('opacity').oninput=syncCoverage;$('site').value='Sexton';syncCoverage();
    const cache=new Map();
    async function lookup(name,w,point){const key=name+'_'+w+'W';if(!cache.has(key))cache.set(key,fetch('JOCOSH/'+key+'.bin').then(r=>{if(!r.ok)throw Error('Data unavailable');return r.arrayBuffer();}).then(b=>new DataView(b)).catch(e=>{cache.delete(key);throw e;}));const data=await cache.get(key);const rad=Math.PI/180,[lat,lon]=sites[name],a=lat*rad,b=point.lat*rad,dl=(point.lng-lon)*rad;const angle=Math.atan2(Math.sin(dl)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(dl));const az=(Math.round(angle/rad)+360)%360;const hav=Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin(dl/2)**2;const km=12742*Math.asin(Math.min(1,Math.sqrt(hav)));const idx=Math.round(km/.050025);if(idx<2||idx>=2002)return null;const v=data.getInt16((az*2002+idx)*2,true);return v===-32768?null:v/100;}
@@ -494,7 +504,22 @@
      const label=v===null?'No sample':['Below display range','Fringe','Marginal','Good','Strong'][n];
      return '<span role="img" aria-label="'+label+'" title="'+label+'" style="display:inline-flex;align-items:flex-end;gap:2px;width:28px;height:15px;vertical-align:middle;flex-shrink:0">'+[5,8,11,14].map((h,i)=>'<span style="width:5px;height:'+h+'px;border-radius:1px;background:'+(i<n?color:'#cbd5e1')+'"></span>').join('')+'</span>';
    }
-   map.on('click',async e=>{if(!bounds.contains(e.latlng))return;const w=mode, selected=$('site').value, combined=selected==='Combined';const popup=L.popup().setLatLng(e.latlng).setContent(combined?'Comparing repeaters…':'Loading '+selected+' signal…').openOn(map);try{const rows=await Promise.all((combined?Object.keys(sites):[selected]).map(async s=>[s,await lookup(s,w,e.latlng)]));rows.sort((a,b)=>(b[1]??-Infinity)-(a[1]??-Infinity));popup.setContent('<b>Predicted talk-back · '+w+'W</b><br>'+rows.map(([s,v])=>'<div style="display:flex;align-items:center;gap:7px;margin:5px 0">'+signalBars(v)+'<b style="min-width:48px">'+s+'</b><span>'+(v===null?'No sample':Math.round(v)+' dBm'+(v< -118?' (below threshold)':''))+'</span></div>').join('')+'<br><small>Approximate 1° samples; field verification required.</small>');}catch(e){popup.setContent('Signal data unavailable.');}});
+   function signalLabel(v){return v===null?'No sample':v>=-96?'Strong':v>=-104?'Good':v>=-112?'Marginal':v>=-120?'Fringe':'Below display range';}
+   function signalColor(v){return v===null?'#64748b':v>=-96?'#16803c':v>=-104?'#927000':v>=-112?'#dc2626':v>=-120?'#2563eb':'#64748b';}
+   map.on('click',async e=>{
+     if(!bounds.contains(e.latlng))return;
+     const w=mode, selected=$('site').value, combined=selected==='Combined';
+     const popup=L.popup().setLatLng(e.latlng).setContent(combined?'Comparing repeaters…':'Loading '+selected+' signal…').openOn(map);
+     try{
+       const rows=await Promise.all((combined?Object.keys(sites):[selected]).map(async s=>[s,await lookup(s,w,e.latlng)]));
+       rows.sort((a,b)=>(b[1]??-Infinity)-(a[1]??-Infinity));
+       const best=rows[0][1];
+       popup.setContent('<b>Predicted talk-back · '+w+'W</b><br>'+rows.map(([s,v],i)=>{
+         const top=combined&&v!==null&&v===best;
+         return '<div style="display:flex;align-items:center;gap:8px;margin:7px 0;padding:5px;border-radius:5px;'+(top?'background:#fff0df;border:1px solid #ff861c;':'')+'">'+signalBars(v)+'<div><b>'+s+'</b><br><b style="color:'+signalColor(v)+'">'+signalLabel(v).toUpperCase()+'</b>'+(v===null?'':' · '+Math.round(v)+' dBm')+(v!==null&&v< -118?'<br><small>Below receiver threshold</small>':'')+(top?'<br><small><b>Best predicted site'+(rows.filter(r=>r[1]===best).length>1?' (tie)':'')+'</b></small>':'')+'</div></div>';
+       }).join('')+'<small>Approximate 1° samples; field verification required.</small>');
+     }catch(e){popup.setContent('Signal data unavailable.');}
+   });
    L.rectangle(bounds, { color: '#405b76', weight: 1, dashArray: '5 5', fill: false, interactive: false }).addTo(map);
    const endpoint = 'https://gis.co.josephine.or.us/arcgis/rest/services/Assessor/Assessor_Taxlots/FeatureServer/0/query';
    const fields = 'OBJECTID,SITUS,SITUS_CITY,NAME,ACCOUNT';
