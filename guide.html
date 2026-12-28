@@ -378,6 +378,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 </li>
 <li><strong>Personnel Positions</strong><span class="layer-description"> — Latest team GPS reports; when connected.</span>
 </li>
+<li><strong>Personnel Tracks (24h)</strong><span class="layer-description"> — Selected personnel trails; when connected. Shows or hides all selected tracks without deleting history.</span></li>
 </ol>
 <p>Choose one base map at a time; check or uncheck overlays independently. Imported GPX files and saved GeoPDF maps add their own named overlay entries when loaded, so those entries may appear in addition to this default list. Long filenames may be shortened visually in the menu. The <strong>GEOPDF</strong> button in the layer menu opens the GeoPDF importer; it is not an overlay checkbox. Private feature and GPS track layers start enabled; team feature and personnel layers are enabled on connection or reconnection. Saved GeoPDF visibility is remembered separately.</p>
 </section>
@@ -872,7 +873,8 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <p><strong>ADD BY COORDS:</strong> Opens manual coordinate entry. Enter latitude and longitude in degrees and decimal minutes (default) or decimal degrees, optionally name the point, and select PLACE POINT. West and south coordinates are negative unless W/S direction letters are used.</p>
 <p><strong>SAVE AS GPX:</strong> Downloads the currently marked points as a GPX waypoint file. It does not delete them. The resulting waypoint-only GPX file can be reopened using TOOLS → GPX FILES → OPEN GPX.</p>
 <p><strong>DELETE ALL POINTS:</strong> Removes all marked points only after confirmation. The Private Points checkbox in the layer menu hides or shows points without deleting them.</p>
-<p><strong>Marker balloon:</strong> Tap a saved point to view its coordinates in DDM and decimal degrees, copy coordinates, rename it, or delete that point. Drag a marker to reposition it.</p>
+<p><strong>Marker balloon:</strong> Tap a saved point to view its coordinates, copy coordinates, rename it, or delete that point. Drag a marker to reposition it.</p>
+<p><strong>Azimuth:</strong> When browser GPS is active, a private or team point balloon shows the bearing from your current position to the point (000–359° true, clockwise from geographic north). It updates as you move. The bearing is hidden unless the fix is at most 15 seconds old, the reported horizontal accuracy is 15 m or better, and the point is farther away than three times the reported accuracy (at least 1 m). It disappears on GPS loss, expiry or GPS off. Traccar reports alone do not drive this bearing. The value is not a magnetic compass bearing or a surveyed heading, and accuracy varies; verify in the field before relying on it.</p>
 <p>Points are stored in this browser and restored when the map reopens as long as browser storage remains available. Clearing browser data can erase them. Marked points are separate from GPS tracks and imported GPX files.</p>
 </section>
 <h2 class="section-title" id="drawn-polygons">Private Polygons</h2>
@@ -907,7 +909,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <section class="card">
 <h3>Share your current position</h3>
 <p>While connected, turn GPS on. GPS · SHARING indicates that reporting is active. Fresh fixes are sent approximately every 30 seconds while the browser is active. Keep screen awake during GPS is optional and depends on browser support. Turning GPS off or disconnecting stops browser reporting; the last report may remain visible. An independently running Traccar Client continues reporting until stopped in that app.</p>
-<p>Only the latest position per team Unit ID is maintained by the live position system; this is not a shared track history. Other users can still observe or independently record displayed positions.</p>
+<p>Live markers continue to show the latest position per team Unit ID. Starting when the history database migration is installed, accepted browser GPS and Traccar reports also build a rolling team track history. Each 30-second time slot retains the newest accepted report for that member and call sign. Earlier overwritten positions cannot be recovered.</p>
 <div class="callout">A marker is a last reported position, not proof of current location or safety. Screen locking, connectivity loss and browser suspension can interrupt reports.</div>
 </section>
 <section class="card">
@@ -919,6 +921,16 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 <p>Tap a personnel marker to see Unit ID, report age, last report time, coordinates and elevation when available. The age is calculated when the marker popup is built; reopen the popup for an updated reading. Check Team Connect sync status if reports appear stale. Tap an overlapping personnel cluster to spread markers for selection; the displayed separation does not change reported coordinates.</p>
 </section>
 </div>
+
+<section class="card">
+<h3>Rolling personnel GPS tracks</h3>
+<ol><li>Connect to your authorized team and enable Personnel Positions.</li>
+<li>Tap a unit marker (expand an overlapping cluster first if necessary), then select <strong>SHOW 24H TRACK</strong>. Select additional units the same way. Each selected trail has its own color while distinct colors are available.</li>
+<li>Choose 1 HR, 6 HR or 24 HR in the marker balloon or under TOOLS → TEAM CONNECT → PERSONNEL TRACKS. Tracks refresh about every 30 seconds. A gap exceeding 90 seconds starts a new segment; isolated reports are shown as small dots. Locations may vary with GPS accuracy. No line is drawn through a reporting gap.</li>
+<li>Select <strong>EXPORT GPX</strong> to download the selected time window with timestamps and available elevation. HIDE TRACK removes that unit from your local display. Unchecking Personnel Tracks (24h) hides all trails; it does not stop collection.</li></ol>
+<p>Only authorized team members can request shared history. Reports older than 24 hours are excluded immediately on read and removed from the database by a 15-minute cleanup job. A unit ID change starts a new track identity; older points from a previous call sign are not shown under the new name. Track requests that fail clear the affected trail until the next successful refresh. Disconnect clears locally held team tracks (not private tracks or cloud history).</p>
+<div class="callout">Shared GPS routes reveal personnel movement. Ensure participants know the team can see the preceding 24 hours of accepted reports. GPX exports remain on the device until manually removed. Do not use a trail to infer travel through a reporting gap or as proof of current location or safety.</div>
+</section>
 <h2 class="section-title" id="traccar">Traccar Client — Background Personnel GPS</h2>
 <p>Traccar Client is an optional third-party mobile app that sends personnel GPS positions to TOPOTAC while the phone screen is locked or the browser is closed. It is not required for ordinary TOPOTAC use. The recommended Android configuration successfully completed an overnight and daytime continuous-reporting test. Verify operation on each device before field use.</p>
 <div class="grid">
@@ -975,7 +987,7 @@ header .actions .button, .rf-actions .button, main > .actions .button {
 </section>
 <section class="card">
 <h3>Privacy and operational limitations</h3>
-<p>TOPOTAC retains the latest personnel position per team Unit ID, with coordinates, accuracy, elevation and report time. Positions are subject to the existing 24-hour cleanup. Traccar may transmit additional telemetry by default, but the TOPOTAC receiver does not extract or store speed, heading, battery or charging data. No shared route history is created.</p>
+<p>TOPOTAC retains the latest personnel position per team Unit ID and a rolling 24-hour shared history of accepted reports, with coordinates, accuracy, available elevation and report time. Authorized team members can view and export selected personnel trails. The historical samples are removed on the 24-hour cleanup schedule. Traccar may transmit additional telemetry by default, but the TOPOTAC receiver does not extract or store speed, heading, battery or charging data. Stopping reporting does not immediately erase already collected history.</p>
 <p>Internet connectivity is required to deliver reports. During an outage the last position remains visible until it expires; its age increases. A shared team password is not individual identity verification. Do not share credentials outside your authorized team. Traccar diagnostic logs can contain your team password and GPS coordinates; do not publish or share unredacted logs.</p>
 <div class="callout"><strong>Send SOS is not supported by TOPOTAC.</strong> It does not alert team members, dispatch or 911 through TOPOTAC. Do not rely on this feature for emergencies. Personnel markers are situational awareness only, not proof of safety or a replacement for radio communications, accountability or emergency procedures.</div>
 <p class="small-note">Android endurance test passed. Broader field testing and additional authentication abuse protection remain pending. Use only with authorized test teams until production readiness is confirmed.</p>
