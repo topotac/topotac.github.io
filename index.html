@@ -1763,6 +1763,13 @@ html, body {
 .tt-point-balloon .leaflet-popup-content { margin: 12px 15px 9px; }
 .tt-compact-point { min-width:0; line-height:1.35; overflow-wrap:anywhere; }
 .tt-compact-point .tt-point-coords { font-size:12px; margin-top:3px; }
+.tt-point-azimuth { font-size:12px; font-weight:bold; margin-top:4px; }
+.tc-track-controls { margin-top:7px; display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.tc-track-controls select { font:inherit; padding:4px; max-width:100%; }
+.tc-track-controls .drawn-line-popup-button { flex:1 1 auto; }
+.tc-track-status { flex:1 0 100%; font-size:11px; line-height:1.4; overflow-wrap:anywhere; }
+#tcTrackPanel { margin-top:8px; }
+.tc-track-panel-row { border-top:1px solid #666; padding:6px 0; }
 .tt-compact-point .drawn-line-popup-actions { gap:4px; margin-top:6px; }
 .leaflet-popup-content .tt-compact-point .drawn-line-popup-button { min-height:30px; padding:4px 3px; }
 .tt-compact-point small { display:block; text-align:center; margin-top:4px; }
@@ -2277,6 +2284,10 @@ html, body {
     schedulePolygonOrder();
   }
 
+  // Shared GPS trails above map polygons, below personnel markers.
+  map.createPane('tcTrackPane');
+  map.getPane('tcTrackPane').style.zIndex = 455;
+  map.getPane('tcTrackPane').style.pointerEvents = 'none';
   // Personnel positions and labels above ordinary map labels, below popups.
   map.createPane('tcPersonnelPane');
   map.getPane('tcPersonnelPane').style.zIndex = 660;
@@ -4576,7 +4587,7 @@ function historicalPerimeterStyle() {
       // Reorder menu DOM only; preserve layer identities and map stacking.
       const labels = [...overlays.querySelectorAll(':scope > label')];
       const labelName = label => label.textContent.trim();
-      const ordered = ['US Air Quality (AQI)','Private Points','Private Lines','Private Polygons','Private GPS Track','Team Points','Team Lines','Team Polygons','Personnel Positions'];
+      const ordered = ['US Air Quality (AQI)','Private Points','Private Lines','Private Polygons','Private GPS Track','Team Points','Team Lines','Team Polygons','Personnel Positions','Personnel Tracks (24h)'];
       for (const name of ordered) {
         const label = labels.find(l => labelName(l) === name);
         if (label) overlays.append(label);
@@ -6374,6 +6385,51 @@ clearGpxButton.addEventListener("click", function () {
   let gpsAccuracy = null;
   let gpsHasCentered = false;
 
+  // Point azimuth: computed from a recent, accurate device fix only.
+  const POINT_AZIMUTH_MAX_AGE_MS = 15000;
+  const POINT_AZIMUTH_MAX_ACCURACY_M = 15;
+  function pointAzimuth(position, target, now, distanceMeters) {
+    const c=position?.coords;
+    const age=now-position?.timestamp;
+    if(!c||!Number.isFinite(position?.timestamp)||!Number.isFinite(age)||age<0||age>POINT_AZIMUTH_MAX_AGE_MS||
+      !Number.isFinite(c.accuracy)||c.accuracy<=0||c.accuracy>POINT_AZIMUTH_MAX_ACCURACY_M||
+      !Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)||
+      Math.abs(c.latitude)>90||Math.abs(c.longitude)>180||
+      !Number.isFinite(target?.lat)||!Number.isFinite(target?.lng)||
+      Math.abs(target.lat)>90||Math.abs(target.lng)>180) return null;
+    const origin={lat:c.latitude,lng:c.longitude};
+    const distance=distanceMeters(origin,target);
+    // Within the fix uncertainty a bearing can swing wildly. Suppress it.
+    if(!Number.isFinite(distance)||distance<=Math.max(1,3*c.accuracy))return null;
+    const heading=bearingDegrees(origin,target);
+    return Number.isFinite(heading)?Math.round(heading)%360:null;
+  }
+  let azimuthPopup=null;
+  function refreshPointAzimuth() {
+    if(!azimuthPopup)return;
+    const coords=azimuthPopup.getElement()?.querySelector('.tt-compact-point .tt-point-coords');
+    if(!coords)return;
+    let row=coords.nextElementSibling;
+    if(!row?.classList.contains('tt-point-azimuth'))row=null;
+    const target=azimuthPopup._source?.getLatLng?.();
+    const value=(gpsWatchId!==null&&!document.hidden)?
+      pointAzimuth(latestGpsPosition,target,Date.now(),(a,b)=>map.distance(a,b)):null;
+    if(value===null){row?.remove();return;}
+    const label='Azimuth: '+String(value).padStart(3,'0')+'° true';
+    if(!row){
+      row=document.createElement('div');row.className='tt-point-azimuth';
+      row.textContent=label;coords.after(row);
+    }else if(row.textContent!==label)row.textContent=label;
+  }
+  map.on('popupopen',e=>{
+    azimuthPopup=e.popup.getElement()?.querySelector('.tt-compact-point .tt-point-coords')?e.popup:null;
+    refreshPointAzimuth();
+  });
+  map.on('popupclose',e=>{if(azimuthPopup===e.popup)azimuthPopup=null;});
+  // Update just the bearing row, never recreate/reopen a point popup.
+  setInterval(refreshPointAzimuth,1000);
+  document.addEventListener('visibilitychange',refreshPointAzimuth);
+
   const gpsIcon = L.divIcon({
     className: "",
     html: '<div class="gps-location-dot"></div>',
@@ -6403,6 +6459,7 @@ clearGpxButton.addEventListener("click", function () {
 
     gpsWatchId = null;
     latestGpsPosition = null;
+    refreshPointAzimuth();
     tc.resetGps();
     updateGpsStats();
     gpsHasCentered = false;
@@ -6431,6 +6488,7 @@ clearGpxButton.addEventListener("click", function () {
     } else {
       // Recoverable errors must not cancel the active watch or share stale fixes.
       latestGpsPosition = null;
+      refreshPointAzimuth();
       endGpsTrackSegment();
       if (gpsMarker) { map.removeLayer(gpsMarker); gpsMarker = null; }
       if (gpsAccuracy) { map.removeLayer(gpsAccuracy); gpsAccuracy = null; }
@@ -6477,6 +6535,7 @@ clearGpxButton.addEventListener("click", function () {
     workspace.gps=true;saveWorkspace();
     gpsHasCentered = restoringGps;
     latestGpsPosition=null;
+    refreshPointAzimuth();
     tc.resetGps();
 
     gpsButton.setAttribute("aria-pressed", "true");
@@ -6501,6 +6560,7 @@ clearGpxButton.addEventListener("click", function () {
 
      if (!gpsRecordingStart) gpsRecordingStart=Date.now();
      latestGpsPosition=position;
+     refreshPointAzimuth();
      recordGpsTrackPoint(location);
      updateGpsStats();
 
@@ -6559,13 +6619,51 @@ clearGpxButton.addEventListener("click", function () {
   // INITIAL MAP SIZING
   // =========================================================
 
+  // Shared-track data helpers. A report is [latitude,longitude,time_ms,elevation_m].
+  const TEAM_TRACK_GAP_MS=90000;
+  function normalizeTeamTrack(payload) {
+    if(!payload||typeof payload.unit_id!=='string'||!Number.isFinite(payload.as_of_ms)||
+      !Array.isArray(payload.points))throw Error('Invalid personnel track response');
+    const points=payload.points.filter(p=>Array.isArray(p)&&
+      Number.isFinite(p[0])&&Math.abs(p[0])<=90&&Number.isFinite(p[1])&&
+      Math.abs(p[1])<=180&&Number.isFinite(p[2])&&
+      p[2]>=payload.as_of_ms-86400000&&p[2]<=payload.as_of_ms+120000)
+      .map(p=>[p[0],p[1],p[2],Number.isFinite(p[3])?p[3]:null])
+      .sort((a,b)=>a[2]-b[2]);
+    return {unitId:payload.unit_id,asOf:payload.as_of_ms,points};
+  }
+  function teamTrackSegments(points,hours,now) {
+    const segments=[];
+    let last=null,segment=null;
+    const cutoff=now-hours*3600000;
+    for(const p of points){
+      if(p[2]<cutoff||p[2]>now+120000)continue;
+      if(!segment||p[2]-last>TEAM_TRACK_GAP_MS){segment=[];segments.push(segment);}
+      segment.push(p);last=p[2];
+    }
+    return segments;
+  }
+  function teamTrackGpx(unitId,segments) {
+    const xmlEscape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+    const body=segments.map(segment=>'<trkseg>'+segment.map(p=>
+      '<trkpt lat="'+p[0].toFixed(7)+'" lon="'+p[1].toFixed(7)+'">'+
+      (Number.isFinite(p[3])?'<ele>'+p[3]+'</ele>':'')+
+      '<time>'+new Date(p[2]).toISOString()+'</time></trkpt>').join('')+'</trkseg>').join('');
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TopoTac Online" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+
+      xmlEscape(unitId)+' — personnel track</name>'+body+'</trk></gpx>';
+  }
+
   // TopoTAC Connect: opt-in team integration, separate from local features.
   const tc = (()=>{
     const layers=[L.layerGroup(),L.layerGroup(),L.layerGroup(),L.layerGroup()];
     const names=['Team Points','Team Lines','Personnel Positions','Team Polygons'];
+    const trackLayer=L.layerGroup();
+    const trackLayerName='Personnel Tracks (24h)';
+    const trackSelections=new Map();
+    const trackColors=['#eb7500','#9a38df','#009c6b','#cf297a','#0066c9','#a56617','#117d8c'];
     let client, group=null, channel=null, timer=null, busy=false, generation=0, refreshing=false, pending=0, refreshTask=null, activeSyncController=null;
     const root=document.createElement('div'); root.id='tcControl'; root.style.cssText='margin:8px 0;color:white;font:12px Arial;overflow-wrap:anywhere';
-    root.innerHTML='<div class="tools-heading">TOPOTAC CONNECT</div><button type="button" id="tcToggle" aria-expanded="false" aria-controls="tcPanel">TEAM CONNECT</button><div id="tcPanel" hidden><form id="tcForm"><label>UNIT ID (No spaces)<input id="tcUnit" maxlength="32" required autocomplete="username" style="width:100%;box-sizing:border-box"></label><label>Group password<input id="tcPass" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%;box-sizing:border-box"></label><button type="submit">SUBMIT</button></form><div id="tcActions" hidden><label><input type="checkbox" id="tcWake"> Keep screen awake during GPS</label><button id="tcLeave">DISCONNECT</button></div><div id="tcStatus" role="status"></div><div id="tcGpsStatus" role="status"></div></div>';
+    root.innerHTML='<div class="tools-heading">TOPOTAC CONNECT</div><button type="button" id="tcToggle" aria-expanded="false" aria-controls="tcPanel">TEAM CONNECT</button><div id="tcPanel" hidden><form id="tcForm"><label>UNIT ID (No spaces)<input id="tcUnit" maxlength="32" required autocomplete="username" style="width:100%;box-sizing:border-box"></label><label>Group password<input id="tcPass" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%;box-sizing:border-box"></label><button type="submit">SUBMIT</button></form><div id="tcActions" hidden><label><input type="checkbox" id="tcWake"> Keep screen awake during GPS</label><button id="tcLeave">DISCONNECT</button><div id="tcTrackPanel" hidden></div></div><div id="tcStatus" role="status"></div><div id="tcGpsStatus" role="status"></div></div>';
     L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);document.getElementById('toolsDrawer').prepend(root);
     const el=id=>root.querySelector('#'+id), status=s=>el('tcStatus').textContent=s;
     el('tcToggle').onclick=()=>{el('tcPanel').hidden=!el('tcPanel').hidden;el('tcToggle').setAttribute('aria-expanded',String(!el('tcPanel').hidden));};
@@ -6598,12 +6696,168 @@ clearGpxButton.addEventListener("click", function () {
     function popup(title,detail){const d=document.createElement('div');d.className='tc-item-popup';const b=document.createElement('strong');b.textContent=title;const name=document.createElement('div');name.className='tc-item-name';name.textContent=detail;const actions=document.createElement('div');actions.className='drawn-line-popup-actions';d.append(b,name,actions);return d;}
     function personnelColor(reportedAt){const age=Math.max(0,Math.floor((Date.now()-Date.parse(reportedAt))/60000));return age<5?'#1877f2':age<15?'#e9b400':age<60?'#d62828':'#555';}
     function personnelDDM(value){const n=Number(value);if(!Number.isFinite(n))return 'N/A';const total=Math.round(Math.abs(n)*60000);return (n<0?'-':'')+Math.floor(total/60000)+' '+((total%60000)/1000).toFixed(3).padStart(6,'0');}
+    // Only selected personnel tracks are retrieved, and only for this connection.
+    // Requests and cached data stay completely separate from live marker sync.
+    function trackNow(state){
+      return state.asOf===null?Date.now():state.asOf+Math.max(0,performance.now()-state.fetchedAt);
+    }
+    function selectedTrackSegments(state){
+      return teamTrackSegments(state.points,state.hours,trackNow(state));
+    }
+    function drawPersonnelTrack(state){
+      state.layer.clearLayers();
+      for(const segment of selectedTrackSegments(state)){
+        const path=segment.map(p=>[p[0],p[1]]);
+        if(path.length===1){
+          L.circleMarker(path[0],{pane:'tcTrackPane',radius:3,color:'#fff',weight:1.5,fillColor:state.color,fillOpacity:1,interactive:false}).addTo(state.layer);
+        }else{
+          L.polyline(path,{pane:'tcTrackPane',color:'#fff',weight:6,opacity:.85,interactive:false}).addTo(state.layer);
+          L.polyline(path,{pane:'tcTrackPane',color:state.color,weight:3.5,opacity:.95,interactive:false}).addTo(state.layer);
+        }
+      }
+    }
+    function trackStatusText(state){
+      if(state.error)return state.error;
+      if(state.asOf===null)return 'Loading GPS history…';
+      const count=selectedTrackSegments(state).reduce((n,seg)=>n+seg.length,0);
+      const tail=' · '+new Date(state.asOf).toLocaleTimeString()+' sync';
+      return count?count.toLocaleString()+' reports'+tail:'No reports in this time window'+tail;
+    }
+    function trackContainers(id){
+      return [...document.querySelectorAll('.tc-track-controls[data-track-member]')].filter(d=>d.dataset.trackMember===id);
+    }
+    function updateTrackStatus(state){
+      for(const d of trackContainers(state.memberId)){
+        if(d.dataset.trackUnit!==state.unitId)continue;
+        const detail=d.querySelector('.tc-track-status');
+        if(detail)detail.textContent=trackStatusText(state);
+        const exportBtn=d.querySelector('[data-track-export]');
+        if(exportBtn)exportBtn.disabled=!!state.error||!selectedTrackSegments(state).length;
+      }
+    }
+    function exportPersonnelTrack(state){
+      if(!group||trackSelections.get(state.memberId)!==state||state.error)return;
+      const segments=selectedTrackSegments(state);
+      if(!segments.length)return;
+      const url=URL.createObjectURL(new Blob([teamTrackGpx(state.unitId,segments)],{type:'application/gpx+xml'}));
+      const a=document.createElement('a');
+      a.href=url;a.download='TopoTac_'+state.unitId.replace(/[^a-zA-Z0-9_-]/g,'_')+'_'+state.hours+'h_'+new Date().toISOString().replace(/[:.]/g,'-')+'.gpx';
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+    }
+    function trackButton(label,fn){
+      const b=document.createElement('button');b.type='button';b.className='drawn-line-popup-button';
+      b.textContent=label;b.onclick=fn;return b;
+    }
+    function drawTrackControls(d,u){
+      d.className='tc-track-controls';d.dataset.trackMember=u.member_id;d.dataset.trackUnit=u.unit_id;
+      d.replaceChildren();
+      const state=trackSelections.get(u.member_id);
+      if(!state||state.unitId!==u.unit_id){
+        d.append(trackButton('SHOW 24H TRACK',()=>showPersonnelTrack(u)));return;
+      }
+      const swatch=document.createElement('span');
+      swatch.style.cssText='width:12px;height:12px;border-radius:50%;background:'+state.color+';border:1px solid #999;flex:none';
+      swatch.setAttribute('aria-label','Track color');
+      const select=document.createElement('select');select.setAttribute('aria-label','Personnel track time window');
+      for(const h of [1,6,24]){const o=document.createElement('option');o.value=String(h);o.textContent=h+' HR';select.append(o);}
+      select.value=String(state.hours);
+      select.onchange=()=>{
+        if(trackSelections.get(state.memberId)!==state)return;
+        state.hours=Number(select.value);
+        drawPersonnelTrack(state);
+        for(const controls of trackContainers(state.memberId)){
+          const other=controls.querySelector('select');if(other)other.value=String(state.hours);
+        }
+        updateTrackStatus(state);
+      };
+      const hide=trackButton('HIDE TRACK',()=>hidePersonnelTrack(state.memberId));
+      const exportBtn=trackButton('EXPORT GPX',()=>exportPersonnelTrack(state));
+      exportBtn.dataset.trackExport='1';exportBtn.disabled=!!state.error||!selectedTrackSegments(state).length;
+      const detail=document.createElement('div');detail.className='tc-track-status';detail.setAttribute('role','status');
+      detail.textContent=trackStatusText(state);
+      d.append(swatch,select,hide,exportBtn,detail);
+    }
+    function renderTrackPanel(){
+      const panel=el('tcTrackPanel');panel.replaceChildren();panel.hidden=!trackSelections.size;
+      if(panel.hidden)return;
+      const heading=document.createElement('strong');heading.textContent='PERSONNEL TRACKS';panel.append(heading);
+      for(const state of trackSelections.values()){
+        const row=document.createElement('div');row.className='tc-track-panel-row';
+        const title=document.createElement('div');title.textContent=state.unitId;
+        const controls=document.createElement('div');drawTrackControls(controls,{member_id:state.memberId,unit_id:state.unitId});
+        row.append(title,controls);panel.append(row);
+      }
+    }
+    function rebuildTrackControls(id,u){
+      // Rebuild only control rows, not the surrounding Leaflet popup.
+      for(const d of trackContainers(id))drawTrackControls(d,u);
+      renderTrackPanel();
+    }
+    async function fetchPersonnelTrack(state){
+      if(!group||state.controller||trackSelections.get(state.memberId)!==state)return;
+      const g=group,epoch=generation,controller=new AbortController();
+      state.controller=controller;
+      const deadline=setTimeout(()=>controller.abort(),20000);
+      const current=()=>group===g&&generation===epoch&&trackSelections.get(state.memberId)===state;
+      try{
+        const data=check(await client.rpc('topotac_get_personnel_track',{p_group_id:g.group_id,p_member_id:state.memberId}).abortSignal(controller.signal));
+        if(!current())return;
+        const normalized=normalizeTeamTrack(data);
+        if(normalized.unitId!==state.unitId){hidePersonnelTrack(state.memberId);return;}
+        state.points=normalized.points;state.asOf=normalized.asOf;state.fetchedAt=performance.now();state.error='';
+        drawPersonnelTrack(state);updateTrackStatus(state);
+      }catch(e){
+        if(!current())return;
+        // Do not keep a misleading or unauthorized trail after a failed refresh.
+        state.points=[];state.asOf=null;state.error='Track unavailable; retrying. '+(e?.message||'Request failed');
+        state.layer.clearLayers();updateTrackStatus(state);
+      }finally{clearTimeout(deadline);if(state.controller===controller)state.controller=null;}
+    }
+    function refreshPersonnelTracks(){
+      if(!group||document.hidden)return;
+      for(const state of trackSelections.values()){
+        // Apply the rolling cutoff even if the next server request is slow.
+        drawPersonnelTrack(state);updateTrackStatus(state);fetchPersonnelTrack(state);
+      }
+    }
+    function showPersonnelTrack(u){
+      if(!group||!u.member_id||!personnelUnits.some(p=>p.member_id===u.member_id&&p.unit_id===u.unit_id))return;
+      const previous=trackSelections.get(u.member_id);
+      if(previous){
+        if(previous.unitId===u.unit_id)return;
+        hidePersonnelTrack(u.member_id);
+      }
+      const used=new Set([...trackSelections.values()].map(s=>s.color));
+      const color=trackColors.find(c=>!used.has(c))||trackColors[trackSelections.size%trackColors.length];
+      const state={memberId:u.member_id,unitId:u.unit_id,hours:24,color,points:[],asOf:null,fetchedAt:0,error:'',controller:null,layer:L.layerGroup()};
+      trackSelections.set(state.memberId,state);
+      trackLayer.addLayer(state.layer);
+      if(!map.hasLayer(trackLayer))trackLayer.addTo(map);
+      rebuildTrackControls(state.memberId,u);fetchPersonnelTrack(state);
+    }
+    function hidePersonnelTrack(id){
+      const state=trackSelections.get(id);if(!state)return;
+      trackSelections.delete(id);state.controller?.abort();state.layer.clearLayers();trackLayer.removeLayer(state.layer);
+      rebuildTrackControls(id,{member_id:id,unit_id:state.unitId});
+    }
+    function reconcilePersonnelTracks(units){
+      const current=new Map(units.map(u=>[u.member_id,u.unit_id]));
+      for(const state of [...trackSelections.values()]){
+        if(current.get(state.memberId)!==state.unitId)hidePersonnelTrack(state.memberId);
+      }
+    }
+    function clearPersonnelTracks(){
+      for(const state of trackSelections.values()){state.controller?.abort();state.layer.clearLayers();}
+      trackSelections.clear();trackLayer.clearLayers();map.removeLayer(trackLayer);layerControl.removeLayer(trackLayer);renderTrackPanel();
+    }
+    map.on('overlayadd',e=>{if(e.layer===trackLayer)refreshPersonnelTracks();});
     function personnelPopup(u){
       const d=document.createElement('div');d.style.cssText='line-height:1.65;overflow-wrap:anywhere';
       const title=document.createElement('strong');title.style.fontSize='15px';title.textContent=u.unit_id;const dot=document.createElement('span');dot.style.cssText='display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:'+personnelColor(u.reported_at);d.append(dot,title);
       const seconds=Math.max(0,Math.floor((Date.now()-Date.parse(u.reported_at))/1000));
       const fields=[['Age',seconds<60?seconds+' seconds':Math.floor(seconds/60)+' min '+seconds%60+' sec'],['Last report',new Date(u.reported_at).toLocaleTimeString()],['Lat',personnelDDM(u.latitude)],['Lon',personnelDDM(u.longitude)],['Elevation',Number.isFinite(u.elevation_m)?Math.round(u.elevation_m*3.28084).toLocaleString()+' ft':'N/A']];
-      for(const [key,value] of fields){const row=document.createElement('div'),b=document.createElement('strong');b.textContent=key+': ';row.append(b,document.createTextNode(value));d.append(row);}return d;
+      for(const [key,value] of fields){const row=document.createElement('div'),b=document.createElement('strong');b.textContent=key+': ';row.append(b,document.createTextNode(value));d.append(row);}
+      const controls=document.createElement('div');drawTrackControls(controls,u);d.append(controls);return d;
     }
     // Display-only separation of nearby personnel; never modify reported coordinates.
     let personnelUnits=[], expandedPersonnel=null;
@@ -6702,7 +6956,7 @@ if(pointSnapshot?.changed){featureSnapshots.delete(0);layers[0].clearLayers();fo
       registerPolygonPaths(vertices,[outer,inner,shape]);
       const label=document.createElement('span');label.textContent=shortPointName(p.name);if(label.textContent)shape.bindTooltip(label,{permanent:true,direction:'center',className:'tt-polygon-label',interactive:false});shape.bindPopup(d);
     }featureSnapshots.set(3,polygonSnapshot.key);}
-            if(units){personnelUnits=units;renderPersonnel();}
+            if(units){personnelUnits=units;reconcilePersonnelTracks(units);renderPersonnel();}
             if(requested===15&&results.every(r=>r&&!r.error))syncErrors.delete(-1);
             if(syncErrors.size)status('Sync failed; displayed data may be stale: '+[...syncErrors.values()].map(e=>e.message||String(e)).join('; '));
             else status('Connected: '+g.unit_id+' · synced '+new Date().toLocaleTimeString());
@@ -6712,12 +6966,12 @@ if(pointSnapshot?.changed){featureSnapshots.delete(0);layers[0].clearLayers();fo
       }).finally(()=>{refreshing=false;refreshTask=null;if(group&&pending)refresh(pending);});
       return refreshTask;
     }
-    async function activate(r){group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;connectedLabel(r.unit_id, 'Loading…');client.rpc('topotac_group_name',{p_group_id:r.group_id}).then(({data,error})=>{if(group===r)connectedLabel(r.unit_id,!error&&typeof data==='string'&&data?data:'Name unavailable');}).catch(()=>{if(group===r)connectedLabel(r.unit_id,'Name unavailable');});layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions','shared_polygons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>{if(group===r)refresh(syncMasks[table]);}));channel.subscribe(state=>{if(group===r&&state==='SUBSCRIBED')refresh();});timer=setInterval(()=>refresh(),30000);await refresh();}
+    async function activate(r){group=r;generation++;resetGps();gpsLabel();el('tcPass').value='';el('tcForm').hidden=true;el('tcActions').hidden=false;connectedLabel(r.unit_id, 'Loading…');client.rpc('topotac_group_name',{p_group_id:r.group_id}).then(({data,error})=>{if(group===r)connectedLabel(r.unit_id,!error&&typeof data==='string'&&data?data:'Name unavailable');}).catch(()=>{if(group===r)connectedLabel(r.unit_id,'Name unavailable');});layers.forEach((l,i)=>{layerControl.addOverlay(l,names[i]);l.addTo(map);});layerControl.addOverlay(trackLayer,trackLayerName);channel=client.channel('topotac-'+r.group_id);['shared_points','shared_lines','personnel_positions','shared_polygons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'group_id=eq.'+r.group_id},()=>{if(group===r)refresh(syncMasks[table]);}));channel.subscribe(state=>{if(group===r&&state==='SUBSCRIBED')refresh();});timer=setInterval(()=>{refresh();refreshPersonnelTracks();},30000);await refresh();}
     async function connect(){if(busy||group)return;busy=true;el('tcForm').querySelector('button').disabled=true;try{await init();let s=check(await client.auth.getSession()).session;if(!s)s=check(await client.auth.signInAnonymously()).session;const r=check(await client.rpc('topotac_connect',{p_unit_id:el('tcUnit').value,p_password:el('tcPass').value}));if(!r.success)throw Error(r.error);workspace.team={group_id:r.group_id,unit_id:r.unit_id,user_id:s.user.id};saveWorkspace();await activate(r);}catch(e){status(e.message);}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     async function restore(){if(busy||group||!workspace.team)return;busy=true;const saved=workspace.team;el('tcActions').hidden=false;el('tcForm').querySelector('button').disabled=true;try{await init();const session=check(await client.auth.getSession()).session;if(!session||session.user.id!==saved.user_id){delete workspace.team;saveWorkspace();el('tcActions').hidden=true;status('Session expired. Connect again.');return;}check(await client.rpc('topotac_get_positions_v2',{p_group_id:saved.group_id}));if(workspace.team===saved)await activate(saved);}catch(e){status('Team reconnect pending: '+e.message);el('tcToggle').textContent='TEAM CONNECT · RETRYING';}finally{busy=false;el('tcForm').querySelector('button').disabled=false;}}
     setInterval(restore,30000);window.addEventListener('online',restore);
     el('tcForm').onsubmit=e=>{e.preventDefault();connect();};
-    el('tcLeave').onclick=async()=>{delete workspace.team;saveWorkspace();generation++;group=null;pending=0;activeSyncController?.abort();syncErrors.clear();featureSnapshots.clear();if(editing?.teamId)cancelPolygon();personnelUnits=[];expandedPersonnel=null;resetGps();if(gpsWatchId!==null){gpsButton.textContent="GPS ON";gpsButton.title="Stop GPS tracking";}clearInterval(timer);if(channel)client.removeChannel(channel);layers.forEach(l=>{map.removeLayer(l);layerControl.removeLayer(l);l.clearLayers();});map.closePopup();el('tcForm').hidden=false;el('tcActions').hidden=true;el('tcToggle').textContent='TEAM CONNECT';status('Disconnected locally. Device session retained for reconnecting.');};
+    el('tcLeave').onclick=async()=>{delete workspace.team;saveWorkspace();generation++;group=null;pending=0;activeSyncController?.abort();syncErrors.clear();featureSnapshots.clear();if(editing?.teamId)cancelPolygon();personnelUnits=[];expandedPersonnel=null;clearPersonnelTracks();resetGps();if(gpsWatchId!==null){gpsButton.textContent="GPS ON";gpsButton.title="Stop GPS tracking";}clearInterval(timer);if(channel)client.removeChannel(channel);layers.forEach(l=>{map.removeLayer(l);layerControl.removeLayer(l);l.clearLayers();});map.closePopup();el('tcForm').hidden=false;el('tcActions').hidden=true;el('tcToggle').textContent='TEAM CONNECT';status('Disconnected locally. Device session retained for reconnecting.');};
     let lastAttempt=0, lastFix=0, sending=false, wake=null, wakePending=false, gpsEpoch=0;
     const gpsStatus=s=>el('tcGpsStatus').textContent=s;
     function gpsLabel(){if(group&&gpsWatchId!==null){gpsButton.textContent='GPS · SHARING';gpsButton.title='Stop GPS and shared reporting';}}
@@ -6725,8 +6979,8 @@ if(pointSnapshot?.changed){featureSnapshots.delete(0);layers[0].clearLayers();fo
     function resetGps(){gpsEpoch++;lastAttempt=0;lastFix=0;gpsStatus('');wakeUpdate();}
     async function report(p){if(!group||gpsWatchId===null||document.hidden||!p||sending)return;gpsLabel();const now=Date.now();if(!Number.isFinite(p.timestamp)||now-p.timestamp>15000||p.timestamp<=lastFix||now-lastAttempt<30000)return;const g=group, epoch=gpsEpoch;lastAttempt=now;sending=true;gpsStatus('Sending position…');try{check(await client.rpc('topotac_send_position_v3',{p_group_id:g.group_id,p_latitude:p.coords.latitude,p_longitude:p.coords.longitude,p_accuracy_m:p.coords.accuracy,p_elevation_m:Number.isFinite(p.coords.altitude)?p.coords.altitude:null}));if(group===g&&epoch===gpsEpoch){lastFix=p.timestamp;gpsStatus('Position confirmed '+new Date().toLocaleTimeString());refresh(4);}}catch(e){if(group===g&&epoch===gpsEpoch)gpsStatus('Position not confirmed: '+e.message);}finally{sending=false;}}
     el('tcWake').checked=!!workspace.wake;el('tcWake').onchange=()=>{workspace.wake=el('tcWake').checked;saveWorkspace();wakeUpdate();};
-    document.addEventListener('visibilitychange',()=>{wakeUpdate();if(!document.hidden&&group){refresh();report(latestGpsPosition);}});
-    window.addEventListener('online',()=>{if(group){refresh();report(latestGpsPosition);}});
+    document.addEventListener('visibilitychange',()=>{wakeUpdate();if(!document.hidden&&group){refresh();refreshPersonnelTracks();report(latestGpsPosition);}});
+    window.addEventListener('online',()=>{if(group){refresh();refreshPersonnelTracks();report(latestGpsPosition);}});
     setInterval(()=>{if(group&&gpsWatchId!==null&&!document.hidden)report(latestGpsPosition);},1000);
     async function share(kind,item){if(!group){alert('Connect first');return;}if(!confirm('Share a copy with everyone in this group?'))return;try{const row=kind==='polygon'?polygonRow(item):kind==='point'?{name:item.name,latitude:item.lat,longitude:item.lng}:{name:item.name,geometry:{type:'LineString',coordinates:item.vertices.map(v=>[v.lng,v.lat])},properties:{colorName:item.colorName}};check(await client.from(kind==='polygon'?'shared_polygons':kind==='point'?'shared_points':'shared_lines').insert({...row,group_id:group.group_id}));await refresh(syncMasks[kind==='polygon'?'shared_polygons':kind==='point'?'shared_points':'shared_lines']);status('Shared copy saved');}catch(e){alert('Share not confirmed: '+e.message);}}
     map.on('popupopen',e=>{if(!group)return;const d=e.popup.getElement();const p=d?.querySelector('[data-point-id]');if(p){const item=markedPoints.find(x=>String(x.id)===p.dataset.pointId);if(item&&!d.querySelector('.tc-share')){const b=document.createElement('button');b.className='tc-share drawn-line-popup-button';b.type='button';b.textContent='SHARE WITH TEAM';b.onclick=()=>share('point',item);p.closest('.drawn-line-popup-actions').append(b);}}});
