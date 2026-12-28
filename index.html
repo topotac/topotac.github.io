@@ -6386,8 +6386,8 @@ clearGpxButton.addEventListener("click", function () {
   let gpsHasCentered = false;
 
   // Point azimuth: computed from a recent, accurate device fix only.
-  const POINT_AZIMUTH_MAX_AGE_MS = 15000;
-  const POINT_AZIMUTH_MAX_ACCURACY_M = 15;
+  const POINT_AZIMUTH_MAX_AGE_MS = 30000;
+  const POINT_AZIMUTH_MAX_ACCURACY_M = 50;
   function pointAzimuth(position, target, now, distanceMeters) {
     const c=position?.coords;
     const age=now-position?.timestamp;
